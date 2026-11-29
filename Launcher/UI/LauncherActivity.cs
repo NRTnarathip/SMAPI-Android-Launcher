@@ -8,6 +8,7 @@ using Android.Util;
 using Android.Views;
 using Android.Widget;
 using AndroidX.AppCompat.App;
+using AndroidX.Core.View;
 using Launcher.UI.Pages;
 using Launcher.Tool;
 using System;
@@ -98,16 +99,10 @@ public class LauncherActivity : AppCompatActivity
         if (Window?.DecorView is null)
             return;
 
-        const SystemUiFlags statusBar = SystemUiFlags.LightStatusBar;
-        const SystemUiFlags navBar = SystemUiFlags.LightNavigationBar;
-        var flags = Window.DecorView.SystemUiVisibility;
-        flags = LauncherTheme.StatusBarDarkIcons
-            ? flags | (StatusBarVisibility)statusBar
-            : flags & ~(StatusBarVisibility)statusBar;
-        flags = LauncherTheme.NavBarDarkIcons
-            ? flags | (StatusBarVisibility)navBar
-            : flags & ~(StatusBarVisibility)navBar;
-        Window.DecorView.SystemUiVisibility = flags;
+        // ใช้ compat controller เพราะ SystemUiVisibility แบบเก่าถูกเมินบน Android 15 (edge-to-edge บังคับ)
+        var controller = WindowCompat.GetInsetsController(Window, Window.DecorView);
+        controller.AppearanceLightStatusBars = LauncherTheme.StatusBarDarkIcons;
+        controller.AppearanceLightNavigationBars = LauncherTheme.NavBarDarkIcons;
     }
 
     /// <summary>
@@ -208,9 +203,9 @@ public class LauncherActivity : AppCompatActivity
             ViewGroup.LayoutParams.MatchParent, UI.Dp(this, 1)));
         _navContainer.AddView(_nav);
 
-        // Root: แนวตั้ง ใช้เต็มจอ
+        // Root: แนวตั้ง ใช้เต็มจอ สีเดียวกับ header เพื่อให้แถบ status bar ด้านบนกลมกลืน
         var root = new LinearLayout(this) { Orientation = Orientation.Vertical };
-        root.SetBackgroundColor(LauncherTheme.Parse(LauncherTheme.BackgroundHex));
+        root.SetBackgroundColor(LauncherTheme.Parse(LauncherTheme.HeaderBackgroundHex));
         root.LayoutParameters = new ViewGroup.LayoutParams(
             ViewGroup.LayoutParams.MatchParent,
             ViewGroup.LayoutParams.MatchParent);
@@ -219,8 +214,44 @@ public class LauncherActivity : AppCompatActivity
         root.AddView(_navContainer);
         SetContentView(root);
 
+        // Android 15 บังคับ edge-to-edge: แอปวาดทับ status/nav bar จึงต้องกิน inset เอง
+        // ไม่งั้น bottom nav จมใต้ gesture bar บนเครื่องที่บังคับ (ต่างกันแต่ละ OS)
+        if (Window is not null)
+        {
+            WindowCompat.SetDecorFitsSystemWindows(Window, false);
+            ViewCompat.SetOnApplyWindowInsetsListener(root, new SystemBarInsetListener(
+                root, _nav, _configPage, UI.Dp(this, 4)));
+        }
+
         // run first page
         SelectNavItem(_selectedNavId);
+    }
+
+    /// <summary>กัน bottom nav จมใต้ system nav bar และดัน content พ้น status bar</summary>
+    sealed class SystemBarInsetListener : Java.Lang.Object, IOnApplyWindowInsetsListener
+    {
+        readonly View _root;
+        readonly LinearLayout _nav;
+        readonly View _config;
+        readonly int _navPad;
+
+        public SystemBarInsetListener(View root, LinearLayout nav, View config, int navPad)
+        {
+            _root = root;
+            _nav = nav;
+            _config = config;
+            _navPad = navPad;
+        }
+
+        public WindowInsetsCompat OnApplyWindowInsets(View v, WindowInsetsCompat insets)
+        {
+            var bars = insets.GetInsets(WindowInsetsCompat.Type.SystemBars());
+            _root.SetPadding(0, bars.Top, 0, 0);
+            _nav.SetPadding(0, _navPad, 0, _navPad + bars.Bottom);
+            // sub-page ที่ซ่อน bottom nav ต้องกันระยะ nav bar เอง
+            _config.SetPadding(0, 0, 0, bars.Bottom);
+            return insets;
+        }
     }
 
     void AddNavItem(int id, int iconRes, string label)
