@@ -17,5 +17,6 @@ UI conventions, C# style and the hard technical constraints live there.
 - Never replace `SharedLibs/` Harmony/MonoMod or `libmonosgen-2.0.so` with stock/NuGet builds.
 - arm64 only, 64-bit.
 - Never commit or push unless asked. No keystores, secrets, or unrelated binaries.
-  Commit prefixes: `Update: `, `Fixed: `, `BumpVersion: `.
+  Commit messages use Conventional Commits: `<type>(<scope>): <summary>` — types
+  `feat`, `fix`, `docs`, `refactor`, `chore`, `build`, `perf`, `test`, `style`.
 - If `docs/` disagrees with the code, the code wins — report the difference.
