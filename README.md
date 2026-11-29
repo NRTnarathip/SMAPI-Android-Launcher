@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="SMAPIGameLoader/Resources/Drawable/icon.png" width="128" alt="SMAPI Loader icon">
+<img src="SMAPIGameLoader/Resources/Drawable/smapi_icon.png" width="128" alt="SMAPI icon">
 
-# SMAPI Loader
+# SMAPI Launcher
 
 **Stardew Valley + SMAPI, running natively on Android — no PC required.**
 
@@ -21,12 +21,12 @@
 <br>
 
 <p align="center">
-  <img src="docs/images/home.png" width="320" alt="SMAPI Loader home screen showing launcher, game and SMAPI status">
+  <img src="docs/images/home.png" width="320" alt="SMAPI Launcher home screen showing launcher, game and SMAPI status">
 </p>
 
 ## About
 
-SMAPI Loader is an Android launcher that runs **Stardew Valley with SMAPI mods** directly on your device.
+This is an SMAPI Android Launcher that runs **Stardew Valley with SMAPI mods** directly on your device.
 
 It clones the game you already own on the Play Store, extracts its assemblies, applies Harmony patches,
 and boots a custom Mono runtime — all from a small Material 3 interface. No modified game APK, no PC,
