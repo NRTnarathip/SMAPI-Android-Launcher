@@ -78,7 +78,7 @@ public class SMAPIInfoCard : InfoCard
         var buildCode = SMAPIInstaller.GetBuildCode();
 
         _currentVersion.Text = SMAPIInstaller.GetCurrentVersion().ToString();
-        _gitLatestVersion.Text = "unknow";
+        _gitLatestVersion.Text = "-";
         _buildCode.Text = buildCode.ToString();
         _buildDate.Text = FormatBuildDate(buildCode);
         SetStatus(_status, installed, "Installed", "Missing");
@@ -191,29 +191,6 @@ public class SMAPIInfoCard : InfoCard
     {
         SMAPIInstaller.OnInstalledSMAPI = Refresh;
         SMAPIInstaller.OnClickInstallSMAPIZip(sender, e);
-    }
-
-    Button CreateActionButton(string text, EventHandler onClick, bool primary)
-    {
-        var button = new Button(Context) { Text = text };
-        button.SetAllCaps(false);
-        button.SetTextSize(ComplexUnitType.Sp, 14);
-        button.SetTypeface(LauncherTheme.TitleTypeface, TypefaceStyle.Normal);
-        button.SetTextColor(primary
-            ? LauncherTheme.Parse(LauncherTheme.TextOnPrimaryHex)
-            : LauncherTheme.Parse(LauncherTheme.TextPrimaryHex));
-        // สามปุ่มต้องอยู่บรรทัดเดียวกัน: ลด padding/min width ให้ "Check Update" พอดีการ์ด
-        button.SetMinWidth(UI.Dp(Context, 80));
-        button.SetMinHeight(UI.Dp(Context, 44));
-        button.StateListAnimator = null;
-        button.SetPadding(
-            UI.Dp(Context, 12), 0,
-            UI.Dp(Context, 12), 0);
-        button.Background = primary
-            ? UI.CreateRippleDrawable(Context, LauncherTheme.PrimaryHex, LauncherTheme.ChipRadiusDp)
-            : UI.CreateRippleDrawable(Context, LauncherTheme.SurfaceVariantHex, LauncherTheme.ChipRadiusDp);
-        button.Click += onClick;
-        return button;
     }
 
     static string FormatBuildDate(long buildCode)

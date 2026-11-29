@@ -42,6 +42,11 @@ internal sealed class SettingsPage : LinearLayout
         body.AddView(CreateThemeCard(context), new LayoutParams(
             ViewGroup.LayoutParams.MatchParent,
             ViewGroup.LayoutParams.WrapContent));
+
+        body.AddView(new LauncherUpdateCard(context), new LayoutParams(
+            ViewGroup.LayoutParams.MatchParent,
+            ViewGroup.LayoutParams.WrapContent)
+        { TopMargin = UI.Dp(context, 12) });
     }
 
     static CardView CreateThemeCard(Context context)

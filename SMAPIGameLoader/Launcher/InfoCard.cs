@@ -5,6 +5,7 @@ using Android.Util;
 using Android.Views;
 using Android.Widget;
 using AndroidX.CardView.Widget;
+using System;
 
 namespace SMAPIGameLoader.Launcher;
 
@@ -130,6 +131,29 @@ public abstract class InfoCard : CardView
         var row = AddRow(label);
         row.Text = text;
         return row;
+    }
+
+    protected Button CreateActionButton(string text, EventHandler onClick, bool primary)
+    {
+        var button = new Button(Context) { Text = text };
+        button.SetAllCaps(false);
+        button.SetTextSize(ComplexUnitType.Sp, 14);
+        button.SetTypeface(LauncherTheme.TitleTypeface, TypefaceStyle.Normal);
+        button.SetTextColor(primary
+            ? LauncherTheme.Parse(LauncherTheme.TextOnPrimaryHex)
+            : LauncherTheme.Parse(LauncherTheme.TextPrimaryHex));
+        // สามปุ่มต้องอยู่บรรทัดเดียวกัน: ลด padding/min width ให้ "Check Update" พอดีการ์ด
+        button.SetMinWidth(UI.Dp(Context, 80));
+        button.SetMinHeight(UI.Dp(Context, 44));
+        button.StateListAnimator = null;
+        button.SetPadding(
+            UI.Dp(Context, 12), 0,
+            UI.Dp(Context, 12), 0);
+        button.Background = primary
+            ? UI.CreateRippleDrawable(Context, LauncherTheme.PrimaryHex, LauncherTheme.ChipRadiusDp)
+            : UI.CreateRippleDrawable(Context, LauncherTheme.SurfaceVariantHex, LauncherTheme.ChipRadiusDp);
+        button.Click += onClick;
+        return button;
     }
 
     protected TextView AddTextLine(string text, int textSizeSp = 13, bool emphasized = false)
