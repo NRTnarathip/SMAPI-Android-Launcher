@@ -39,7 +39,7 @@
 .\tools.cmd release          # build Release แล้วติดตั้ง
 .\tools.cmd help             # ดูคำสั่งทั้งหมด
 
-.\build-dev.cmd              # เหมือน tools.cmd build dev (คงไว้เพื่อความเข้ากันได้)
+.\build-dev.cmd              # tools.cmd build dev + APK (ชื่อลงท้าย -Debug) ไป Artifacts\Dev\
 
 # หรือเรียกตรง
 dotnet build Launcher/Launcher.csproj -c "Dev" `

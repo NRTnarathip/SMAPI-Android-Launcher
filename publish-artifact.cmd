@@ -1,0 +1,76 @@
+@echo off
+setlocal EnableExtensions
+
+rem ============================================================
+rem  Copy the built APK to
+rem    Artifacts\<Config>\SMAPI-Launcher-<version>-<buildCode>.apk
+rem  Dev builds get a "-Debug" suffix, Release builds a "-Release" suffix,
+rem  so the variant is visible from the file name alone.
+rem
+rem  Usage: publish-artifact.cmd <dev|release>
+rem  Run after the matching "tools.cmd build". <buildCode> is the APK
+rem  versionCode (build timestamp, same idea as the SMAPI zip build code),
+rem  read back from the built APK with aapt. Older copies in the output
+rem  folder are deleted first, since each build gets a new build code.
+rem ============================================================
+
+set "ROOT=%~dp0"
+
+set "TARGET=%~1"
+set "LABEL="
+if /i "%TARGET%"=="dev" (
+    set "CONFIG=Dev"
+    set "LABEL=-Debug"
+) else if /i "%TARGET%"=="release" (
+    set "CONFIG=Release"
+    set "LABEL=-Release"
+) else (
+    echo [artifact] unknown target "%TARGET%" ^(expected: dev ^| release^)
+    exit /b 1
+)
+
+set "APK=%ROOT%Launcher\bin\%CONFIG%\net9.0-android\abc.smapi.gameloader-Signed.apk"
+if not exist "%APK%" (
+    echo [artifact] APK not found: "%APK%"
+    exit /b 1
+)
+
+set "SDK=%ANDROID_HOME%"
+if not defined SDK set "SDK=%ANDROID_SDK_ROOT%"
+if not defined SDK set "SDK=%LOCALAPPDATA%\Android\Sdk"
+
+set "AAPT="
+for /f "delims=" %%D in ('dir /b /ad /o-n "%SDK%\build-tools" 2^>nul') do (
+    if not defined AAPT if exist "%SDK%\build-tools\%%D\aapt.exe" set "AAPT=%SDK%\build-tools\%%D\aapt.exe"
+)
+if not defined AAPT (
+    echo [artifact] aapt.exe not found under "%SDK%\build-tools", APK left under its default name
+    exit /b 0
+)
+
+set "BADGING=%TEMP%\smapi_launcher_badging.txt"
+"%AAPT%" dump badging "%APK%" 2>nul | findstr /b "package:" > "%BADGING%"
+set "APP_VERSION="
+set "BUILD_CODE="
+for /f "tokens=4,6 delims='" %%A in ('type "%BADGING%"') do (
+    set "BUILD_CODE=%%A"
+    set "APP_VERSION=%%B"
+)
+del "%BADGING%" >nul 2>&1
+
+if not defined BUILD_CODE (
+    echo [artifact] could not read versionCode from the APK, name left as-is
+    exit /b 0
+)
+
+set "OUT_DIR=%ROOT%Artifacts\%CONFIG%"
+set "ARTIFACT=%OUT_DIR%\SMAPI-Launcher-%APP_VERSION%-%BUILD_CODE%%LABEL%.apk"
+if not exist "%OUT_DIR%" mkdir "%OUT_DIR%"
+del /q "%OUT_DIR%\*.apk" >nul 2>&1
+copy /y "%APK%" "%ARTIFACT%" >nul
+if errorlevel 1 (
+    echo [artifact] copy failed: "%ARTIFACT%"
+    exit /b 1
+)
+echo [artifact] artifact: "%ARTIFACT%"
+exit /b 0
