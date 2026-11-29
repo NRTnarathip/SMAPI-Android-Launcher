@@ -49,7 +49,7 @@ internal sealed class LogEntryAdapter : RecyclerView.Adapter
     {
         var context = parent.Context;
 
-        var text = new TextView(context);
+        var text = new LineTextView(context);
         text.SetTextSize(ComplexUnitType.Sp, 11);
         text.SetTypeface(Typeface.Monospace, TypefaceStyle.Normal);
         text.SetLineSpacing(0, 1.02f);
@@ -58,7 +58,7 @@ internal sealed class LogEntryAdapter : RecyclerView.Adapter
         text.SetPadding(
             UI.Dp(context, 16), UI.Dp(context, 1),
             UI.Dp(context, 16), UI.Dp(context, 1));
-        // ทั้งบรรทัดกดได้เมื่อมีชื่อม็อด (ClickableSpan อย่างเดียวไม่ตอบสนองบน RecyclerView นี้)
+        // กดทั้งบรรทัดได้เมื่อมีชื่อม็อด
         text.Clickable = true;
         text.Click += (s, e) => OnLineClicked(text);
 
@@ -75,7 +75,7 @@ internal sealed class LogEntryAdapter : RecyclerView.Adapter
         else
             lineHolder.Text.Text = line.Text;
         lineHolder.Text.SetTextColor(ColorFor(line.Level));
-        lineHolder.Text.Tag = mods is null ? null : new LineMods(mods);
+        lineHolder.Text.Mods = mods;
         // แถวเว้นแถวพื้นอ่อน ๆ เพื่อให้อ่านง่ายว่าแต่ละบรรทัดแยกกัน
         lineHolder.Text.SetBackgroundColor(position % 2 == 0 ? Color.Transparent : ColorAltRow);
     }
@@ -83,19 +83,20 @@ internal sealed class LogEntryAdapter : RecyclerView.Adapter
     /// <summary>
     /// 1 mod = วาปไปเลย; มากกว่า 1 = เปิด anchored popup ให้เลือก
     /// </summary>
-    void OnLineClicked(TextView text)
+    void OnLineClicked(LineTextView text)
     {
-        if (OnModClick is null || text.Tag is not LineMods line)
+        var line = text.Mods;
+        if (OnModClick is null || line is null || line.Count == 0)
             return;
 
-        if (line.Names.Count == 1)
+        if (line.Count == 1)
         {
-            OnModClick(line.Names[0]);
+            OnModClick(line[0]);
             return;
         }
 
         var menu = new AnchoredMenu(text.Context!);
-        foreach (var name in line.Names)
+        foreach (var name in line)
         {
             string modName = name; // capture ต่อ loop รอบ
             menu.AddItem(Resource.Drawable.ic_nav_mods, "Mod: " + modName, null,
@@ -182,18 +183,18 @@ internal sealed class LogEntryAdapter : RecyclerView.Adapter
         _ => ColorOther,
     };
 
-    /// <summary>ชื่อม็อดที่ match ในบรรทัด (เก็บใน View.Tag)</summary>
-    sealed class LineMods : Java.Lang.Object
+    /// <summary>TextView ที่พกชื่อม็อดของบรรทัดนี้ไว้ (ใช้แทน View.Tag ที่ไม่รอดข้าม binding)</summary>
+    sealed class LineTextView : TextView
     {
-        public List<string> Names { get; }
+        public List<string> Mods { get; set; }
 
-        public LineMods(List<string> names) => Names = names;
+        public LineTextView(Context context) : base(context) { }
     }
 
     sealed class LineHolder : RecyclerView.ViewHolder
     {
-        public TextView Text { get; }
+        public LineTextView Text { get; }
 
-        public LineHolder(TextView text) : base(text) => Text = text;
+        public LineHolder(LineTextView text) : base(text) => Text = text;
     }
 }

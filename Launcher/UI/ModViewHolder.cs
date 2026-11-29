@@ -124,6 +124,9 @@ internal class ModViewHolder : RecyclerView.ViewHolder
     public void Bind(ModInfo mod)
     {
         _mod = mod;
+        // รีเซ็ตสีการ์ดทุกครั้งที่ bind กันสี highlight ค้างจาก view ที่ถูก recycle
+        ((CardView)ItemView).SetCardBackgroundColor(
+            LauncherTheme.Parse(LauncherTheme.CardBackgroundHex));
         _name.Text = mod.NameUIText;
         _detail.Text = $"{mod.VersionUIText} · {mod.SizeUIText} · {mod.DateUIText}";
         _toggle.ContentDescription = $"Toggle {mod.NameUIText}";

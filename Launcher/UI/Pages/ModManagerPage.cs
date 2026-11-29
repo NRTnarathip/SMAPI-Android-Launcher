@@ -45,6 +45,7 @@ internal sealed class ModManagerPage : LinearLayout
     private SortMode _sortMode = SortMode.Date;
     private bool _sortDescending = true;
     private int _page;
+    private int _blinkToken;
 
     public ModManagerPage(Context context) : base(context)
     {
@@ -214,7 +215,43 @@ internal sealed class ModManagerPage : LinearLayout
 
         // รอ layout รอบนี้จบก่อน ไม่งั้น scroll ไปตำแหน่งที่ item ยังไม่ถูกสร้าง
         int position = index % PageSize;
-        _list.Post(() => _list.ScrollToPosition(position));
+        int token = ++_blinkToken;
+        _list.Post(() =>
+        {
+            _list.ScrollToPosition(position);
+            BlinkWhenReady(position, token, 0);
+        });
+    }
+
+    /// <summary>รอจน item ถูก layout จริงแล้วค่อยกระพริบ (FindViewHolder คืน null ก่อนหน้านั้น)</summary>
+    void BlinkWhenReady(int position, int token, int attempt)
+    {
+        if (token != _blinkToken)
+            return;
+
+        if (_list.FindViewHolderForAdapterPosition(position) is ModViewHolder)
+        {
+            BlinkStep(position, 0);
+            return;
+        }
+
+        // ลองใหม่สั้น ๆ ไม่เกิน ~1 วินาที
+        if (attempt < 20)
+            _list.PostDelayed(() => BlinkWhenReady(position, token, attempt + 1), 50);
+    }
+
+    /// <summary>กระพริบการ์ด mod ที่เพิ่งวาปมา 3 รอบใน 1 วินาที</summary>
+    void BlinkStep(int position, int step)
+    {
+        // หา holder ใหม่ทุก step: list อาจ rebind/สลับลำดับระหว่างกระพริบ
+        bool on = step % 2 == 0;
+        if (_list.FindViewHolderForAdapterPosition(position) is ModViewHolder holder)
+            SetModHighlight(holder.ItemView, on);
+
+        if (step >= 5)
+            return;
+
+        _list.PostDelayed(() => BlinkStep(position, step + 1), 166);
     }
 
     private ImageButton CreateInstallButton(Context context)
@@ -442,6 +479,17 @@ internal sealed class ModManagerPage : LinearLayout
 
     void RefreshMods()
     {
+        // จำหน้า/ตำแหน่ง scroll เดิม กลับมาแท็บ Mods แล้วจะได้ไม่เด้งไปหน้าแรก
+        int savedPage = _page;
+        int savedPosition = 0;
+        int savedOffset = 0;
+        if (_list.GetLayoutManager() is LinearLayoutManager layout && layout.ItemCount > 0)
+        {
+            savedPosition = Math.Max(0, layout.FindFirstVisibleItemPosition());
+            if (layout.FindViewByPosition(savedPosition) is View first)
+                savedOffset = first.Top - _list.PaddingTop;
+        }
+
         var sw = System.Diagnostics.Stopwatch.StartNew();
         //clear first
         _mods.Clear();
@@ -464,8 +512,26 @@ internal sealed class ModManagerPage : LinearLayout
 
         //refresh
         ApplyList();
+        RestoreScroll(savedPage, savedPosition, savedOffset);
         Console.WriteLine($"Refresh Mods done: {_mods.Count} mods in {sw.ElapsedMilliseconds} ms");
         RecomputeModSizes();
+    }
+
+    /// <summary>คืนหน้าและตำแหน่ง scroll ที่กำลังดูอยู่ก่อน refresh</summary>
+    void RestoreScroll(int savedPage, int position, int offset)
+    {
+        if (savedPage <= 0 && position <= 0)
+            return;
+
+        _page = Math.Min(savedPage, PageCount - 1);
+        RefreshView(scrollToTop: false);
+
+        if (_pageMods.Count == 0)
+            return;
+
+        int target = Math.Min(position, _pageMods.Count - 1);
+        if (_list.GetLayoutManager() is LinearLayoutManager layout)
+            layout.ScrollToPositionWithOffset(target, offset);
     }
 
     /// <summary>

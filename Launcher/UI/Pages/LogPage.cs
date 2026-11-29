@@ -310,16 +310,26 @@ internal sealed class LogPage : LinearLayout
         _adapter.SetModNames(
             (Context as LauncherActivity)?.InstalledModNames ?? Array.Empty<string>());
 
+        // จำบรรทัดที่กำลังอ่านอยู่ กลับมาแล้วจะได้ไม่เด้งไปบนสุด/หน้าแรก
+        int savedPosition = 0;
+        int savedOffset = 0;
+        if (_list.GetLayoutManager() is LinearLayoutManager layout && layout.ItemCount > 0)
+        {
+            savedPosition = Math.Max(0, layout.FindFirstVisibleItemPosition());
+            if (layout.FindViewByPosition(savedPosition) is View first)
+                savedOffset = first.Top - _list.PaddingTop;
+        }
+
         string path = SmapiLogTool.GetLogFilePath();
         _allLines.Clear();
         _emptyDetailText = "";
-        _page = 0;
 
         if (File.Exists(path) is false)
         {
             _metaText.Text = "No SMAPI log found";
             _emptyDetailText = path;
-            RefreshView(scrollToTop: true);
+            _page = 0;
+            RefreshView(scrollToTop: false);
             return;
         }
 
@@ -342,7 +352,19 @@ internal sealed class LogPage : LinearLayout
             _emptyDetailText = ex.Message;
         }
 
-        RefreshView(scrollToTop: true);
+        RefreshView(scrollToTop: false);
+        RestoreScroll(savedPosition, savedOffset);
+    }
+
+    /// <summary>คืนตำแหน่ง scroll ของหน้าเดิมหลัง reload เนื้อหา</summary>
+    void RestoreScroll(int position, int offset)
+    {
+        if (_adapter.ItemCount == 0)
+            return;
+
+        int target = Math.Min(position, _adapter.ItemCount - 1);
+        if (_list.GetLayoutManager() is LinearLayoutManager layout)
+            layout.ScrollToPositionWithOffset(target, offset);
     }
 
     void BuildFilteredLines()
