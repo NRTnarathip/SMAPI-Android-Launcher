@@ -98,17 +98,10 @@ public class SMAPIInfoCard : InfoCard
     protected override void OnAttachedToWindow()
     {
         base.OnAttachedToWindow();
-        Connectivity.ConnectivityChanged += OnConnectivityChanged;
+        // ไม่ใช้ Connectivity.ConnectivityChanged: Essentials 1.7.7 ลงทะเบียน receiver
+        // แบบไม่มี flags แล้ว Android 14+ (targetSdk 34+) โยน SecurityException ตอน start
+        UpdateCheckVisibility();
     }
-
-    protected override void OnDetachedFromWindow()
-    {
-        Connectivity.ConnectivityChanged -= OnConnectivityChanged;
-        base.OnDetachedFromWindow();
-    }
-
-    void OnConnectivityChanged(object sender, ConnectivityChangedEventArgs e) =>
-        Post(UpdateCheckVisibility);
 
     /// <summary>ไม่มีเน็ต (wifi/mobile ปิด) = ไม่ต้องแสดงปุ่ม Check Update</summary>
     void UpdateCheckVisibility()

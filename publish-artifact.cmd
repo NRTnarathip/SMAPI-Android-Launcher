@@ -10,8 +10,8 @@ rem
 rem  Usage: publish-artifact.cmd <dev|release>
 rem  Run after the matching "tools.cmd build". <buildCode> is the APK
 rem  versionCode (build timestamp, same idea as the SMAPI zip build code),
-rem  read back from the built APK with aapt. Older copies in the output
-rem  folder are deleted first, since each build gets a new build code.
+rem  read back from the built APK with aapt. Every build gets a new build
+rem  code, so the output folder keeps one file per build; nothing is deleted.
 rem ============================================================
 
 set "ROOT=%~dp0"
@@ -66,7 +66,6 @@ if not defined BUILD_CODE (
 set "OUT_DIR=%ROOT%Artifacts\%CONFIG%"
 set "ARTIFACT=%OUT_DIR%\SMAPI-Launcher-%APP_VERSION%-%BUILD_CODE%%LABEL%.apk"
 if not exist "%OUT_DIR%" mkdir "%OUT_DIR%"
-del /q "%OUT_DIR%\*.apk" >nul 2>&1
 copy /y "%APK%" "%ARTIFACT%" >nul
 if errorlevel 1 (
     echo [artifact] copy failed: "%ARTIFACT%"
