@@ -3,7 +3,7 @@ setlocal EnableExtensions
 
 rem ============================================================
 rem  Build the Release APK and keep a copy named
-rem    SMAPI-Launcher-<version>-(<buildCode>).apk
+rem    SMAPI-Launcher-<version>-<buildCode>.apk
 rem
 rem  <buildCode> is the APK versionCode (build timestamp, same idea as
 rem  the SMAPI zip build code), read back from the built APK with aapt.
@@ -49,7 +49,7 @@ if not defined BUILD_CODE (
 )
 
 set "OUT_DIR=%ROOT%Artifacts\Release"
-set "ARTIFACT=%OUT_DIR%\SMAPI-Launcher-%APP_VERSION%-(%BUILD_CODE%).apk"
+set "ARTIFACT=%OUT_DIR%\SMAPI-Launcher-%APP_VERSION%-%BUILD_CODE%.apk"
 if not exist "%OUT_DIR%" mkdir "%OUT_DIR%"
 del /q "%OUT_DIR%\*.apk" >nul 2>&1
 copy /y "%APK%" "%ARTIFACT%" >nul
