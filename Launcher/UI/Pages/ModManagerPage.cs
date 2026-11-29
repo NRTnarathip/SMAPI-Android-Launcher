@@ -184,6 +184,39 @@ internal sealed class ModManagerPage : LinearLayout
 
     public void Refresh() => RefreshMods();
 
+    /// <summary>ชื่อม็อดที่ติดตั้งอยู่ทั้งหมด (ใช้ให้ log รู้ว่าจะ highlight ชื่อไหน)</summary>
+    public IReadOnlyList<string> GetModNames()
+    {
+        var names = new List<string>(_mods.Count);
+        foreach (var mod in _mods)
+            if (!string.IsNullOrEmpty(mod.NameUIText))
+                names.Add(mod.NameUIText);
+        return names;
+    }
+
+    /// <summary>เลื่อน list ไปที่ mod ที่ชื่อตรงกัน (ข้ามหน้าให้เอง); ไม่มีคำค้นค้างอยู่</summary>
+    public void ScrollToMod(string modName)
+    {
+        if (_searchInput.Text?.Length > 0)
+            _searchInput.Text = "";
+
+        int index = _visibleMods.FindIndex(m =>
+            string.Equals(m.NameUIText, modName, StringComparison.OrdinalIgnoreCase));
+        if (index < 0)
+            return;
+
+        int targetPage = index / PageSize;
+        if (targetPage != _page)
+        {
+            _page = targetPage;
+            RefreshView(scrollToTop: false);
+        }
+
+        // รอ layout รอบนี้จบก่อน ไม่งั้น scroll ไปตำแหน่งที่ item ยังไม่ถูกสร้าง
+        int position = index % PageSize;
+        _list.Post(() => _list.ScrollToPosition(position));
+    }
+
     private ImageButton CreateInstallButton(Context context)
     {
         var button = new ImageButton(context);

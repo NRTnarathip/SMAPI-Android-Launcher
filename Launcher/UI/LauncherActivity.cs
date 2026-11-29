@@ -340,6 +340,16 @@ public class LauncherActivity : AppCompatActivity
             SelectNavItem(itemId);
     }
 
+    /// <summary>ชื่อม็อดที่ติดตั้งอยู่ (ให้หน้า Log เอาไป highlight)</summary>
+    public IReadOnlyList<string> InstalledModNames => _modPage.GetModNames();
+
+    /// <summary>ไปหน้า Mods แล้วเลื่อนไปที่ mod ที่ชื่อตรงกัน (ใช้เมื่อกดชื่อม็อดใน log)</summary>
+    public void OpenMod(string modName)
+    {
+        NavigateTo(ModManagerId);
+        _modPage.ScrollToMod(modName);
+    }
+
     /// <summary>เปิดหน้าแก้ JSON ของ mod (sub-page ของแท็บ Mods)</summary>
     public void ShowModConfig(ModInfo mod)
     {
@@ -398,9 +408,6 @@ public class LauncherActivity : AppCompatActivity
 
     static void LaunchGameActivityInternal(Activity launcherActivity)
     {
-        //ToastNotifyTool.Notify("Starting Game..");
-        //check game it's can launch with version
-
         try
         {
             TaskTool.NewLine("Checking game version");

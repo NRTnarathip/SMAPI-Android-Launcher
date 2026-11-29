@@ -119,7 +119,10 @@ internal sealed class LogPage : LinearLayout
         AddView(body, new LayoutParams(
             ViewGroup.LayoutParams.MatchParent, 0, 1f));
 
-        _adapter = new LogEntryAdapter();
+        _adapter = new LogEntryAdapter
+        {
+            OnModClick = modName => (Context as LauncherActivity)?.OpenMod(modName),
+        };
         _list = new RecyclerView(context);
         _list.SetBackgroundColor(LauncherTheme.Parse(LauncherTheme.BackgroundHex));
         _list.SetPadding(0, UI.Dp(context, 4), 0, UI.Dp(context, 12));
@@ -304,6 +307,9 @@ internal sealed class LogPage : LinearLayout
     /// <summary>อ่าน log ใหม่จากดิสก์ (เรียกซ้ำได้ทุกครั้งที่เปิดหน้านี้)</summary>
     public void Reload()
     {
+        _adapter.SetModNames(
+            (Context as LauncherActivity)?.InstalledModNames ?? Array.Empty<string>());
+
         string path = SmapiLogTool.GetLogFilePath();
         _allLines.Clear();
         _emptyDetailText = "";

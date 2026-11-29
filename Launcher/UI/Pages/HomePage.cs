@@ -103,10 +103,12 @@ public class HomePage : LinearLayout
 
     void OnPlayButtonClick(object sender, EventArgs e)
     {
-        if (GameApkTool.IsInstalled is false)
+        switch (GetPlayGameState())
         {
-            OpenPlayStore(Context, GameApkTool.GamePlayStorePackageName);
-            return;
+            case PlayGameState.GameNotInstalled:
+            case PlayGameState.GameInstalledButNotSupport:
+                OpenPlayStore(Context, GameApkTool.GamePlayStorePackageName);
+                return;
         }
 
         LauncherActivity.Instance.OnClickStartGame();

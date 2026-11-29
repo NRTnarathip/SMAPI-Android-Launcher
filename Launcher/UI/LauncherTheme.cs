@@ -66,6 +66,9 @@ internal static class LauncherTheme
     public static string WarningTextHex { get; private set; } = "#E8C07D";
     public static string LogContinuationHex { get; private set; } = "#C3CBD6";
 
+    /// <summary>พื้นแถวสลับของ log list — ต่างจาก BackgroundHex แค่นิดเดียว</summary>
+    public static string LogAltRowHex { get; private set; } = "#12171E";
+
     /// <summary>พื้นปุ่ม "Update" ใน SMAPI card (สีส้ม = มีเวอร์ชันใหม่)</summary>
     public const string UpdateButtonHex = "#E07B39";
 
@@ -126,6 +129,7 @@ internal static class LauncherTheme
         StatusErrorBackgroundHex = christmas ? "#FBE6E3" : "#3A1F22";
         WarningTextHex = christmas ? "#8A6100" : "#E8C07D";
         LogContinuationHex = christmas ? "#3A3933" : "#C3CBD6";
+        LogAltRowHex = christmas ? "#F2EEE6" : "#12171E";
         ScrollThumbHex = christmas ? "#9A968C" : "#66707E";
         NavInactiveHex = christmas ? "#6F7A6C" : "#7D8797";
         RippleHex = christmas ? "#1A000000" : "#33FFFFFF";
