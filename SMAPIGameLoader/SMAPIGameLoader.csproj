@@ -6,7 +6,7 @@
 		<ApplicationId>com.companyname.SMAPIGameLoader</ApplicationId>
 		<SupportedOSPlatformVersion>28.0</SupportedOSPlatformVersion>
 		<AndroidSigningKeyStore>debug.keystore</AndroidSigningKeyStore>
-		<PackageIcon>icon.png</PackageIcon>
+		<PackageIcon>smapi_icon.png</PackageIcon>
 		<Version></Version>
 
 		<!-- Versions -->
@@ -113,7 +113,7 @@
 		</Reference>
 	</ItemGroup>
 	<ItemGroup>
-		<None Update="Resources\Drawable\icon.png">
+		<None Update="Resources\Drawable\smapi_icon.png">
 			<Pack>True</Pack>
 			<PackagePath>\</PackagePath>
 		</None>

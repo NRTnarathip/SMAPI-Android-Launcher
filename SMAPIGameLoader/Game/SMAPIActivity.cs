@@ -20,7 +20,7 @@ namespace SMAPIGameLoader;
 
 [Activity(
     Label = "@string/app_name",
-    Icon = "@drawable/icon",
+    Icon = "@drawable/smapi_icon",
     Theme = "@style/Theme.Splash",
     AlwaysRetainTaskState = true,
     LaunchMode = LaunchMode.SingleInstance,
