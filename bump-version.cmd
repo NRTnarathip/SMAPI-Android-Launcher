@@ -1,5 +1,5 @@
 @echo off
-rem Bump the launcher version (SMAPIGameLoader.csproj ApplicationDisplayVersion).
+rem Bump the launcher version (Launcher.csproj ApplicationDisplayVersion).
 rem   bump-version.cmd major         1.1.7 -> 2.0.0
 rem   bump-version.cmd minor         1.1.7 -> 1.2.0
 rem   bump-version.cmd patch         1.1.7 -> 1.1.8

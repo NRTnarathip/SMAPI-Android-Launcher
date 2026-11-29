@@ -15,7 +15,7 @@ rem    build-release.cmd -v:n
 rem ============================================================
 
 set "ROOT=%~dp0"
-set "APK=%ROOT%SMAPIGameLoader\bin\Release\net9.0-android\abc.smapi.gameloader-Signed.apk"
+set "APK=%ROOT%Launcher\bin\Release\net9.0-android\abc.smapi.gameloader-Signed.apk"
 
 call "%ROOT%tools.cmd" build release %*
 if errorlevel 1 exit /b 1

@@ -3,12 +3,12 @@ param([Parameter(Mandatory = $true)][string]$Bump)
 # Rewrites <ApplicationDisplayVersion> in the csproj. That element is the only
 # place the launcher version lives: Android versionName and the APK file name
 # built by build-release.cmd both come from it.
-$csproj = Join-Path $PSScriptRoot 'SMAPIGameLoader\SMAPIGameLoader.csproj'
+$csproj = Join-Path $PSScriptRoot 'Launcher\Launcher.csproj'
 $text = [System.IO.File]::ReadAllText($csproj)
 
 $m = [regex]::Match($text, '<ApplicationDisplayVersion>(\d+)\.(\d+)\.(\d+)</ApplicationDisplayVersion>')
 if (-not $m.Success) {
-    Write-Error 'ApplicationDisplayVersion x.y.z not found in SMAPIGameLoader.csproj'
+    Write-Error 'ApplicationDisplayVersion x.y.z not found in Launcher.csproj'
     exit 1
 }
 

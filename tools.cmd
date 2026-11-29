@@ -94,7 +94,7 @@ if not exist "%SDK%" (
     echo [tools] Android SDK not found at "%SDK%" ^(set ANDROID_HOME or ANDROID_SDK_ROOT^)
     exit /b 1
 )
-call dotnet build "%ROOT%SMAPIGameLoader\SMAPIGameLoader.csproj" -c "%CONFIG%" -p:AndroidSdkDirectory="%SDK%" -p:JavaSdkDirectory="%JDK%" --nologo%EXTRA%
+call dotnet build "%ROOT%Launcher\Launcher.csproj" -c "%CONFIG%" -p:AndroidSdkDirectory="%SDK%" -p:JavaSdkDirectory="%JDK%" --nologo%EXTRA%
 if errorlevel 1 (
     echo [tools] build %CONFIG% failed
     exit /b 1
@@ -102,7 +102,7 @@ if errorlevel 1 (
 if not defined DO_INSTALL exit /b 0
 
 :do_install
-set "APK=%ROOT%SMAPIGameLoader\bin\%CONFIG%\net9.0-android\abc.smapi.gameloader-Signed.apk"
+set "APK=%ROOT%Launcher\bin\%CONFIG%\net9.0-android\abc.smapi.gameloader-Signed.apk"
 if not exist "%APK%" (
     echo [tools] APK not found: "%APK%"
     echo [tools] run: tools.cmd build %TARGET%

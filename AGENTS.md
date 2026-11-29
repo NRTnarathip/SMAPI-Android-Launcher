@@ -3,10 +3,10 @@
 Stardew Valley Android launcher: clone the installed game, extract its assemblies, Harmony-patch them,
 load SMAPI, and drive it from a small C# Material 3 launcher UI.
 
-Real work happens in `SMAPIGameLoader/`; `AssemblyStore/` is its assembly-store reader.
+Real work happens in `Launcher/`; `AssemblyStore/` is its assembly-store reader.
 `LibPatcher/` and `MemoryViewer/` are throwaway experiments — do not invest in them.
 
-**Read `SMAPIGameLoader/AGENTS.md` before touching that project.** Build/deploy/verify workflow,
+**Read `Launcher/AGENTS.md` before touching that project.** Build/deploy/verify workflow,
 UI conventions, C# style and the hard technical constraints live there.
 
 ## Non-negotiables
@@ -19,4 +19,4 @@ UI conventions, C# style and the hard technical constraints live there.
 - Never commit or push unless asked. No keystores, secrets, or unrelated binaries.
   Commit messages use Conventional Commits: `<type>(<scope>): <summary>` — types
   `feat`, `fix`, `docs`, `refactor`, `chore`, `build`, `perf`, `test`, `style`.
-- If `SMAPIGameLoader/docs/` disagrees with the code, the code wins — report the difference.
+- If `Launcher/docs/` disagrees with the code, the code wins — report the difference.

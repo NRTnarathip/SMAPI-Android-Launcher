@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="SMAPIGameLoader/Resources/Drawable/smapi_icon.png" width="128" alt="SMAPI icon">
+<img src="Launcher/Resources/Drawable/smapi_icon.png" width="128" alt="SMAPI icon">
 
 # SMAPI Launcher
 
@@ -21,7 +21,7 @@
 <br>
 
 <p align="center">
-  <img src="SMAPIGameLoader/docs/images/home.png" width="320" alt="SMAPI Launcher home screen showing launcher, game and SMAPI status">
+  <img src="Launcher/docs/images/home.png" width="320" alt="SMAPI Launcher home screen showing launcher, game and SMAPI status">
 </p>
 
 ## About
@@ -62,7 +62,7 @@ no reinstalling the game.
 
 Full walkthrough with screenshots: **[How To Install SMAPI →](https://github.com/NRTnarathip/SMAPI-Android-Launcher/wiki/How-To-Install-SMAPI)**
 
-<sub>Building from source or working on the launcher? See [SMAPIGameLoader/docs/building.md](SMAPIGameLoader/docs/building.md).</sub>
+<sub>Building from source or working on the launcher? See [Launcher/docs/building.md](Launcher/docs/building.md).</sub>
 
 ## Community & credits
 
