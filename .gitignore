@@ -368,7 +368,12 @@ FodyWeavers.xsd
 /.zcode
 
 # Local agent tooling / skills (ติดตั้งเองจาก upstream ไม่ใช่โค้ดโปรเจกต์)
-/.agents/
+# ยกเว้น skill ที่โปรเจกต์เขียนเอง ให้ track ใน git
+/.agents/*
+!/.agents/skills/
+/.agents/skills/*
+!/.agents/skills/release-notes/
+!/.agents/skills/discord-announcement/
 /tests
 
 # Named release APKs produced by build-release.cmd (binaries, not source)
