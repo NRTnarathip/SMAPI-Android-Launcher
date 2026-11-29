@@ -9,7 +9,7 @@ The SMAPI Loader extracts game assemblies from the Stardew Valley APK, applies H
 - .NET 9 SDK (Microsoft distribution, not distro-packaged)
 - Android SDK (e.g. via Android Studio)
 - JDK 17 (required by Android build tooling)
-- Game DLLs from Stardew Valley APK (see [SMAPI building guide](../../SMAPI-Android-1.6/docs/building.md))
+- Game DLLs from Stardew Valley APK (see [SMAPI building guide](../../../SMAPI-Android-1.6/docs/building.md))
 - Custom Mono runtime with reflection access patches (see step 2)
 - .NET 9-compatible Harmony/MonoMod libraries (see step 3)
 
@@ -105,7 +105,7 @@ rm -f SharedLibs/MonoMod.RuntimeDetour.dll
 
 The loader references `MonoGame.Framework.dll`, `StardewValley.dll`, and `StardewValley.GameData.dll` from the SMAPI project's `src/DependenciesDll/` directory. These must be extracted from the Stardew Valley APK first.
 
-See the [SMAPI extract-game-dlls guide](../../SMAPI-Android-1.6/docs/extract-game-dlls.md) for instructions.
+See the [SMAPI extract-game-dlls guide](../../../SMAPI-Android-1.6/docs/extract-game-dlls.md) for instructions.
 
 The csproj references them at:
 

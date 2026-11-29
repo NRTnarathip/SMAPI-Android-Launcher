@@ -150,4 +150,4 @@ Rules of thumb:
   `NavigateTo(int)`, `ShowModConfig(ModInfo)`, `ShowConfigFile(string)` and `CurrentPageName`.
 - `SMAPIGameLoader/Launcher/Pages/ModConfigPage.cs` — config editor page (`OpenFile(path)` opens the
   editor directly, bypassing the JSON file list).
-- `docs/building.md` — full build prerequisites.
+- `building.md` — full build prerequisites.

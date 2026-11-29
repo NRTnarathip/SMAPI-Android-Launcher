@@ -19,4 +19,4 @@ UI conventions, C# style and the hard technical constraints live there.
 - Never commit or push unless asked. No keystores, secrets, or unrelated binaries.
   Commit messages use Conventional Commits: `<type>(<scope>): <summary>` — types
   `feat`, `fix`, `docs`, `refactor`, `chore`, `build`, `perf`, `test`, `style`.
-- If `docs/` disagrees with the code, the code wins — report the difference.
+- If `SMAPIGameLoader/docs/` disagrees with the code, the code wins — report the difference.

@@ -136,7 +136,7 @@ Fallback เมื่อ MCP ใช้งานไม่ได้: `adb install 
   v1: header → local entries → hash index. ห้ามสลับ
 - Split APK: รองรับ `base.apk` + `split_config.arm64_v8a.apk` + `split_content.apk` (Play Store)
   และกรณี Samsung ที่ assembly อยู่ใน base APK — ดู `Tool/GameApkTool.cs`
-- แก้ format ของ assembly store ต้องแก้ reader และ entry parser พร้อมกัน และอัปเดต `docs/building.md`
+- แก้ format ของ assembly store ต้องแก้ reader และ entry parser พร้อมกัน และอัปเดต `SMAPIGameLoader/docs/building.md`
   ("Assembly Store v2 Format Support") ถ้าพฤติกรรมเปลี่ยน
 - 64-bit เท่านั้น (`IntPtr.Size == 8`) — ห้ามเพิ่ม fallback 32-bit
 - ห้าม hand-edit binary ใน `SharedLibs/`, `libs/`, `Resources/` โดยไม่ตรวจผลกระทบ

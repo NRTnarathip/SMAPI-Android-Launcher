@@ -21,7 +21,7 @@
 <br>
 
 <p align="center">
-  <img src="docs/images/home.png" width="320" alt="SMAPI Launcher home screen showing launcher, game and SMAPI status">
+  <img src="SMAPIGameLoader/docs/images/home.png" width="320" alt="SMAPI Launcher home screen showing launcher, game and SMAPI status">
 </p>
 
 ## About
@@ -62,24 +62,7 @@ no reinstalling the game.
 
 Full walkthrough with screenshots: **[How To Install SMAPI →](https://github.com/NRTnarathip/SMAPI-Android-Launcher/wiki/How-To-Install-SMAPI)**
 
-## Build from source
-
-```bat
-tools.cmd dev          :: build Dev, then install to the connected device
-tools.cmd build dev    :: build only
-tools.cmd release      :: build Release, then install
-```
-
-Requires the .NET 9 SDK with the Android workload, Android SDK and JDK 17. The custom Mono runtime and
-Harmony/MonoMod builds in `SharedLibs/` **must not** be replaced with stock or NuGet versions.
-
-See **[docs/building.md](docs/building.md)** for prerequisites, the custom runtime setup and release packaging.
-
-## Documentation
-
-- [Building from source](docs/building.md)
-- [ADB command bridge](docs/adb-command-bridge.md) — debug-only automation of launcher screens
-
+<sub>Building from source or working on the launcher? See [SMAPIGameLoader/docs/building.md](SMAPIGameLoader/docs/building.md).</sub>
 
 ## Community & credits
 
