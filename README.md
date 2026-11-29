@@ -87,6 +87,12 @@ See **[docs/building.md](docs/building.md)** for prerequisites, the custom runti
 - Thanks to **Eky-Team** for the guides and resources on patching .NET 8 to .NET 9
 - Thanks to **Pathoschild** for SMAPI, guidance and the Stardew modding community
 
+## Star History
+
+<a href="https://star-history.com/#NRTnarathip/SMAPI-Android-Launcher&Date">
+  <img src="https://api.star-history.com/svg?repos=NRTnarathip/SMAPI-Android-Launcher&type=Date" alt="Star History Chart" width="640">
+</a>
+
 ## License
 
 [GNU General Public License v3.0](LICENSE)
