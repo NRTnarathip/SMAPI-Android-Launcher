@@ -119,15 +119,14 @@ internal static class GameApkTool
     {
         get
         {
-            try
-            {
-                return new Version(CurrentPackageInfo.VersionName);
-            }
-            catch (Exception ex)
-            {
-                ToastNotifyTool.Notify(ex.ToString());
+            // เกมยังไม่ติดตั้ง = ไม่มี version ให้อ่าน คืน 0.0.0.0 เงียบ ๆ
+            // (เดิมอ่าน CurrentPackageInfo.VersionName แล้ว NRE หลุดเป็น toast ตอนเปิดแอปครั้งแรก)
+            if (CurrentPackageInfo is null)
                 return new Version(0, 0, 0, 0);
-            }
+
+            return Version.TryParse(CurrentPackageInfo.VersionName, out var version)
+                ? version
+                : new Version(0, 0, 0, 0);
         }
     }
     public static bool IsGameVersionSupport => CurrentGameVersion >= SupportMinimumGameVersion;
