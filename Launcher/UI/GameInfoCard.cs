@@ -1,4 +1,9 @@
 using Android.Content;
+using Android.Graphics.Drawables;
+using Android.Util;
+using Android.Views;
+using Android.Widget;
+using Octokit;
 using System;
 using Xamarin.Essentials;
 
@@ -6,21 +11,175 @@ namespace Launcher.UI;
 
 public class GameInfoCard : InfoCard
 {
+    const string Owner = "NRTnarathip";
+    const string Repo = "SMAPI-Android-Launcher";
+    const string ReleasesUrl = "https://github.com/" + Owner + "/" + Repo + "/releases/latest";
+
+    enum UpdateState { Idle, Checking, CanUpdate, Latest }
+
+    readonly TextView _newVersionBadge;
+    readonly TextView _latestVersion;
+    readonly LinearLayout _actions;
+    readonly Button _checkButton;
+    UpdateState _state;
+
     public GameInfoCard(Context context) : base(context)
     {
         var installed = GameApkTool.IsInstalled;
 
         var status = AddHeader("Launcher & Game");
         SetStatus(status, installed, "Installed", "Missing");
+
+        _newVersionBadge = AddHeaderBadge(status);
+        _newVersionBadge.Text = "New Version";
+        _newVersionBadge.SetTextColor(LauncherTheme.Parse(LauncherTheme.TextOnPrimaryHex));
+        if (_newVersionBadge.Background is GradientDrawable badgeBg)
+            badgeBg.SetColor(LauncherTheme.Parse(LauncherTheme.UpdateButtonHex));
+        _newVersionBadge.Visibility = ViewStates.Gone;
+
         AddDivider();
 
         AddRow("Launcher Version", AppInfo.VersionString);
         AddRow("Launcher Build Code", AppInfo.BuildString);
         AddRow("Launcher Build Date", GetLauncherBuildDateText());
+        _latestVersion = AddRow("Launcher Latest Version");
         AddRow("Game Version", GameApkTool.CurrentGameVersion.ToString());
         AddRow("Minimum Requirements Version", GameApkTool.SupportMinimumGameVersion.ToString());
-        AddRow("Is Game Support", GameApkTool.IsGameVersionSupport.ToString());
         AddRow("Verify", GetVerifyText(installed));
+
+        _actions = new LinearLayout(Context) { Orientation = Orientation.Horizontal };
+        _actions.SetGravity(GravityFlags.CenterHorizontal);
+        _actions.SetPadding(0, UI.Dp(Context, 16), 0, 0);
+        _checkButton = CreateActionButton("Check Update", OnClickCheck, primary: false);
+        _actions.AddView(_checkButton);
+        Content.AddView(_actions);
+
+        SetState(UpdateState.Idle);
+
+        // ไม่มีเน็ต (wifi/mobile ปิด) = ไม่ต้องแสดงปุ่มเลย
+        UpdateCheckVisibility();
+        if (Connectivity.NetworkAccess == NetworkAccess.Internet)
+            OnClickCheck(null, null); // refresh check every time
+    }
+
+    protected override void OnAttachedToWindow()
+    {
+        base.OnAttachedToWindow();
+        Connectivity.ConnectivityChanged += OnConnectivityChanged;
+    }
+
+    protected override void OnDetachedFromWindow()
+    {
+        Connectivity.ConnectivityChanged -= OnConnectivityChanged;
+        base.OnDetachedFromWindow();
+    }
+
+    void OnConnectivityChanged(object sender, ConnectivityChangedEventArgs e) =>
+        Post(UpdateCheckVisibility);
+
+    void UpdateCheckVisibility()
+    {
+        bool online = Connectivity.NetworkAccess == NetworkAccess.Internet;
+        _actions.Visibility = online ? ViewStates.Visible : ViewStates.Gone;
+
+        if (!online)
+        {
+            _latestVersion.Text = "-";
+            SetState(UpdateState.Idle);
+        }
+    }
+
+    static Version CurrentVersion =>
+        Version.TryParse(AppInfo.VersionString, out var version) ? version : new Version(0, 0, 0);
+
+    async void OnClickCheck(object sender, EventArgs e)
+    {
+        if (_state == UpdateState.CanUpdate)
+        {
+            OpenReleasePage();
+            return;
+        }
+
+        if (_state != UpdateState.Idle)
+            return;
+
+        SetState(UpdateState.Checking);
+        try
+        {
+            var github = new GitHubClient(new ProductHeaderValue("SMAPI-Android-Launcher"));
+            var release = await github.Repository.Release.GetLatest(Owner, Repo);
+            var latest = SMAPIInstaller.ParseVersion(release.TagName);
+            if (latest == null)
+            {
+                SetState(UpdateState.Idle);
+                Toast.MakeText(Context, "Failed to check update", ToastLength.Short)?.Show();
+                return;
+            }
+
+            _latestVersion.Text = latest.ToString();
+            SetState(latest > CurrentVersion ? UpdateState.CanUpdate : UpdateState.Latest);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("Check launcher update failed: " + ex);
+            SetState(UpdateState.Idle);
+            Toast.MakeText(Context, "Failed to check update", ToastLength.Short)?.Show();
+        }
+    }
+
+    void OpenReleasePage()
+    {
+        try
+        {
+            Context.StartActivity(new Intent(Intent.ActionView, Android.Net.Uri.Parse(ReleasesUrl)));
+        }
+        catch (Exception)
+        {
+            Toast.MakeText(Context, "No app can open this link", ToastLength.Short)?.Show();
+        }
+    }
+
+    void SetState(UpdateState state)
+    {
+        _state = state;
+
+        string text, backgroundHex, textHex;
+        bool enabled = true;
+        switch (state)
+        {
+            case UpdateState.Checking:
+                text = "Checking…";
+                backgroundHex = LauncherTheme.SurfaceVariantHex;
+                textHex = LauncherTheme.TextSecondaryHex;
+                enabled = false;
+                break;
+            case UpdateState.CanUpdate:
+                text = "Download";
+                backgroundHex = LauncherTheme.UpdateButtonHex;
+                textHex = LauncherTheme.TextOnPrimaryHex;
+                break;
+            case UpdateState.Latest:
+                text = "Latest";
+                backgroundHex = LauncherTheme.SurfaceVariantHex;
+                textHex = LauncherTheme.TextSecondaryHex;
+                enabled = false;
+                break;
+            default:
+                text = "Check Update";
+                backgroundHex = LauncherTheme.SurfaceVariantHex;
+                textHex = LauncherTheme.TextPrimaryHex;
+                break;
+        }
+
+        _newVersionBadge.Visibility =
+            state == UpdateState.CanUpdate ? ViewStates.Visible : ViewStates.Gone;
+
+        _checkButton.Text = text;
+        _checkButton.Enabled = enabled;
+        _checkButton.Alpha = enabled ? 1f : 0.6f;
+        _checkButton.SetTextColor(LauncherTheme.Parse(textHex));
+        _checkButton.Background = UI.CreateRippleDrawable(
+            Context, backgroundHex, LauncherTheme.ChipRadiusDp);
     }
 
     static string GetVerifyText(bool installed)

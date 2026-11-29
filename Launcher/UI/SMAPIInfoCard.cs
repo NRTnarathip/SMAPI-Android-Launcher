@@ -7,6 +7,7 @@ using Android.Widget;
 using Octokit;
 using System;
 using System.Text.RegularExpressions;
+using Xamarin.Essentials;
 
 namespace Launcher.UI;
 
@@ -89,7 +90,37 @@ public class SMAPIInfoCard : InfoCard
 
         // ข้อมูล release เก่าอาจไม่ตรงกับเวอร์ชันที่เพิ่งติดตั้ง ให้เช็คใหม่ก่อนเสมอ
         SetUpdateState(UpdateState.Idle);
-        OnClickCheckUpdate(null, null);
+        UpdateCheckVisibility();
+        if (Connectivity.NetworkAccess == NetworkAccess.Internet)
+            OnClickCheckUpdate(null, null);
+    }
+
+    protected override void OnAttachedToWindow()
+    {
+        base.OnAttachedToWindow();
+        Connectivity.ConnectivityChanged += OnConnectivityChanged;
+    }
+
+    protected override void OnDetachedFromWindow()
+    {
+        Connectivity.ConnectivityChanged -= OnConnectivityChanged;
+        base.OnDetachedFromWindow();
+    }
+
+    void OnConnectivityChanged(object sender, ConnectivityChangedEventArgs e) =>
+        Post(UpdateCheckVisibility);
+
+    /// <summary>ไม่มีเน็ต (wifi/mobile ปิด) = ไม่ต้องแสดงปุ่ม Check Update</summary>
+    void UpdateCheckVisibility()
+    {
+        bool online = Connectivity.NetworkAccess == NetworkAccess.Internet;
+        _updateButton.Visibility = online ? ViewStates.Visible : ViewStates.Gone;
+
+        if (!online)
+        {
+            _gitLatestVersion.Text = "-";
+            SetUpdateState(UpdateState.Idle);
+        }
     }
 
     async void OnClickCheckUpdate(object sender, EventArgs e)
