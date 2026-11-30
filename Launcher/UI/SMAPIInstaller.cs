@@ -144,6 +144,10 @@ internal static class SMAPIInstaller
             var stardewDir = GameAssemblyManager.AssembliesDirPath;
             foreach (var entry in zip.Entries)
             {
+                //folder entry has no file to write and would land as a junk file
+                if (FileTool.IsEntryDirectory(entry))
+                    continue;
+
                 //remove first dir name
                 //example
                 //from 'SMAPI-4.1.10.2/Hello.dll'

@@ -22,7 +22,7 @@ internal class GameAssemblyManager
     {
         Console.WriteLine("Verify Assemblies");
         var assembliesOutputDirPath = AssembliesDirPath;
-        Directory.CreateDirectory(assembliesOutputDirPath);
+        FileTool.MakeSureDirectory(assembliesOutputDirPath);
 
         {
             Console.WriteLine("try clone stardew assemblies");

@@ -31,6 +31,9 @@ internal static class FileTool
 
     internal static void MakeSureDirectory(string dir)
     {
+        //leftover file from an aborted extract makes CreateDirectory throw "already exists"
+        if (File.Exists(dir))
+            File.Delete(dir);
         Directory.CreateDirectory(dir);
     }
     internal static void MakeSureFilePath(string filePath)
