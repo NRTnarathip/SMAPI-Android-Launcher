@@ -42,6 +42,7 @@ internal sealed class ModManagerPage : LinearLayout
     private readonly PagerBar _pager;
     private readonly EditText _searchInput;
     private readonly ImageView _searchClear;
+    private readonly TextView _metaText;
     private SortMode _sortMode = SortMode.Date;
     private bool _sortDescending = true;
     private int _page;
@@ -68,6 +69,17 @@ internal sealed class ModManagerPage : LinearLayout
         AddView(pageHeader, new LayoutParams(
             ViewGroup.LayoutParams.MatchParent,
             ViewGroup.LayoutParams.WrapContent));
+
+        // ---- สรุปจำนวน mod อยู่เหนือช่องค้นหา ----
+        _metaText = new TextView(context);
+        _metaText.SetTextSize(ComplexUnitType.Sp, 12);
+        _metaText.SetTextColor(LauncherTheme.Parse(LauncherTheme.TextSecondaryHex));
+        _metaText.SetSingleLine(true);
+        _metaText.Ellipsize = TextUtils.TruncateAt.End;
+        _metaText.SetPadding(
+            UI.Dp(context, 16), UI.Dp(context, 2),
+            UI.Dp(context, 16), 0);
+        AddView(_metaText);
 
         // ---- ช่องค้นหา อยู่ติดใต้ header ----
         var searchBar = new LinearLayout(context) { Orientation = Orientation.Horizontal };
@@ -512,6 +524,7 @@ internal sealed class ModManagerPage : LinearLayout
 
         //refresh
         ApplyList();
+        UpdateMeta();
         RestoreScroll(savedPage, savedPosition, savedOffset);
         Console.WriteLine($"Refresh Mods done: {_mods.Count} mods in {sw.ElapsedMilliseconds} ms");
         RecomputeModSizes();
@@ -594,6 +607,18 @@ internal sealed class ModManagerPage : LinearLayout
         int position = _pageMods.IndexOf(mod);
         if (position >= 0)
             _adapter.NotifyItemChanged(position);
+        UpdateMeta();
+    }
+
+    void UpdateMeta()
+    {
+        int enabled = 0;
+        foreach (var mod in _mods)
+        {
+            if (mod.Enabled)
+                enabled++;
+        }
+        _metaText.Text = $"mods {_mods.Count} - enabled {enabled} - disabled {_mods.Count - enabled}";
     }
 
     private void OpenModFolder(ModInfo mod)
