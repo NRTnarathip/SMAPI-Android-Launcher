@@ -64,7 +64,7 @@ internal sealed class LogPage : LinearLayout
         _filterMask = Preferences.Get(FilterPrefKey, DefaultFilterMask());
 
         // ===== Header =====
-        var header = new PageHeader(context, "SMAPI Log");
+        var header = new PageHeader(context, "Log");
 
         var reloadButton = CreateHeaderButton(context, Resource.Drawable.ic_refresh,
             LauncherTheme.HeaderTextHex, "Reload log");
@@ -178,16 +178,16 @@ internal sealed class LogPage : LinearLayout
             Focusable = true,
             Gravity = GravityFlags.Center
         };
-        chip.SetTextSize(ComplexUnitType.Sp, 11);
+        chip.SetTextSize(ComplexUnitType.Sp, 16);
         chip.SetTypeface(LauncherTheme.TitleTypeface, TypefaceStyle.Normal);
         chip.SetIncludeFontPadding(false);
         chip.SetPadding(
-            UI.Dp(context, 10), UI.Dp(context, 5),
-            UI.Dp(context, 10), UI.Dp(context, 5));
+            UI.Dp(context, 15), UI.Dp(context, 7),
+            UI.Dp(context, 15), UI.Dp(context, 7));
         chip.LayoutParameters = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WrapContent,
             ViewGroup.LayoutParams.WrapContent)
-        { RightMargin = UI.Dp(context, 6) };
+        { RightMargin = UI.Dp(context, 9) };
 
         ApplyChipStyle(chip, IsFilterEnabled(kind));
 
