@@ -9,6 +9,7 @@ using Android.Views;
 using Android.Widget;
 using AndroidX.AppCompat.App;
 using AndroidX.Core.View;
+using Launcher.Game;
 using Launcher.UI.Pages;
 using Launcher.Tool;
 using System;
@@ -38,6 +39,14 @@ public class LauncherActivity : AppCompatActivity
     {
         Instance = this;
         base.OnCreate(savedInstanceState);
+
+        // เปิดจากไอคอน = session ใหม่ (Home/recents ไม่มาทาง OnCreate). ถ้า process นี้เคยรันเกม
+        // ไปแล้วต้อง restart process: SMAPI/Stardew init ซ้ำใน process เดิมไม่ได้ (ItemRegistry duplicate)
+        if (GameSession.HasStarted)
+        {
+            RestartAppProcess();
+            return;
+        }
 
         Platform.Init(this, savedInstanceState);
         ActivityTool.Init(this);
@@ -115,6 +124,13 @@ public class LauncherActivity : AppCompatActivity
         {
             OnClickStartGame();
         }
+    }
+
+    // เปิดจากไอคอน = session ใหม่: ถ้า process นี้เคยรันเกมมาแล้ว (กด Home/recents ไม่ผ่าน OnCreate)
+    // ต้องฆ่า process ทิ้งให้ระบบเปิด launcher ใหม่ เพราะ SMAPI/Stardew static state init ซ้ำใน process เดิมไม่ได้
+    static void RestartAppProcess()
+    {
+        Android.OS.Process.KillProcess(Android.OS.Process.MyPid());
     }
 
     private static bool AssetGameVerify()
@@ -440,7 +456,8 @@ public class LauncherActivity : AppCompatActivity
     static void StartSMAPIActivity(Activity launcherActivity)
     {
         var intent = new Intent(launcherActivity, typeof(SMAPIActivity));
-        intent.AddFlags(ActivityFlags.ClearTask);
+        //ไม่ใช้ ClearTask: ถ้าเกมยังอยู่ใน background การสร้าง activity ใหม่ใน process เดิม
+        //ทำให้ SMAPI init รอบสองพัง (ItemRegistry duplicate) แล้วจอขาว — ปล่อยให้ SingleInstance resume แทน
         intent.AddFlags(ActivityFlags.NewTask);
         launcherActivity.StartActivity(intent);
         launcherActivity.Finish();

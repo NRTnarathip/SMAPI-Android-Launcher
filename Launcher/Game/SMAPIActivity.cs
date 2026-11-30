@@ -39,6 +39,15 @@ public class SMAPIActivity : AndroidGameActivity
         base.OnCreate(currentBundle);
         Console.WriteLine("SMAPIActivity.OnCreate()");
 
+        //activity ถูกสร้างซ้ำใน process ที่ init เกมไปแล้ว (เช่น "Don't keep activities")
+        //init ซ้ำไม่ได้ ต้องฆ่า process ให้ระบบเปิด activity ใหม่ใน process สะอาด
+        if (GameSession.HasStarted)
+        {
+            Console.WriteLine("process already initialized SMAPI, restarting");
+            Android.OS.Process.KillProcess(Android.OS.Process.MyPid());
+            return;
+        }
+
         //init sdk
         Instance = this;
         currentBundle = bundle;
@@ -50,6 +59,7 @@ public class SMAPIActivity : AndroidGameActivity
     void LaunchGame()
     {
         Console.WriteLine("try launch game");
+        GameSession.HasStarted = true;
         try
         {
             //ready to use all assemblies & references
