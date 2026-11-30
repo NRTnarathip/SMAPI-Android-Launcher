@@ -1,6 +1,7 @@
 ﻿using Android.App;
 using Android.Content;
 using Android.Graphics;
+using Android.Graphics.Drawables;
 using Android.Text;
 using Android.Util;
 using Android.Views;
@@ -25,6 +26,10 @@ internal sealed class ModManagerPage : LinearLayout
     const int MenuSortName = 12;
     const int MenuSortSize = 13;
 
+    const int FilterAll = 0;
+    const int FilterEnabled = 1;
+    const int FilterDisabled = 2;
+
     private enum SortMode { Date, Name, Size }
 
     private readonly Context _context;
@@ -42,7 +47,8 @@ internal sealed class ModManagerPage : LinearLayout
     private readonly PagerBar _pager;
     private readonly EditText _searchInput;
     private readonly ImageView _searchClear;
-    private readonly TextView _metaText;
+    private readonly TextView[] _filterChips = new TextView[3];
+    private int _filter = FilterAll;
     private SortMode _sortMode = SortMode.Date;
     private bool _sortDescending = true;
     private int _page;
@@ -60,7 +66,7 @@ internal sealed class ModManagerPage : LinearLayout
             ViewGroup.LayoutParams.MatchParent);
 
         // ===== Header (ใช้ PageHeader ร่วมกับ HomePage เพื่อให้ title ตรงกัน) =====
-        var pageHeader = new PageHeader(context, "Mod Manager");
+        var pageHeader = new PageHeader(context, "Mods");
         _installButton = CreateInstallButton(context);
         _sortButton = CreateSortButton(context);
         pageHeader.Actions.AddView(_installButton);
@@ -70,16 +76,19 @@ internal sealed class ModManagerPage : LinearLayout
             ViewGroup.LayoutParams.MatchParent,
             ViewGroup.LayoutParams.WrapContent));
 
-        // ---- สรุปจำนวน mod อยู่เหนือช่องค้นหา ----
-        _metaText = new TextView(context);
-        _metaText.SetTextSize(ComplexUnitType.Sp, 12);
-        _metaText.SetTextColor(LauncherTheme.Parse(LauncherTheme.TextSecondaryHex));
-        _metaText.SetSingleLine(true);
-        _metaText.Ellipsize = TextUtils.TruncateAt.End;
-        _metaText.SetPadding(
-            UI.Dp(context, 16), UI.Dp(context, 2),
+        // ---- filter chips: All / Enable / Disable (สไตล์เดียวกับ Log page, แสดงจำนวนด้วย) ----
+        var chipsRow = new LinearLayout(context) { Orientation = Orientation.Horizontal };
+        chipsRow.SetGravity(GravityFlags.CenterVertical);
+        chipsRow.SetPadding(
+            UI.Dp(context, 16), UI.Dp(context, 10),
             UI.Dp(context, 16), 0);
-        AddView(_metaText);
+        for (int filter = FilterAll; filter <= FilterDisabled; filter++)
+        {
+            var chip = CreateFilterChip(context, filter);
+            _filterChips[filter] = chip;
+            chipsRow.AddView(chip);
+        }
+        AddView(chipsRow);
 
         // ---- ช่องค้นหา อยู่ติดใต้ header ----
         var searchBar = new LinearLayout(context) { Orientation = Orientation.Horizontal };
@@ -384,6 +393,11 @@ internal sealed class ModManagerPage : LinearLayout
         _visibleMods.Clear();
         foreach (var mod in _mods)
         {
+            if (_filter == FilterEnabled && !mod.Enabled)
+                continue;
+            if (_filter == FilterDisabled && mod.Enabled)
+                continue;
+
             if (query.Length == 0 ||
                 mod.NameUIText.Contains(query, StringComparison.OrdinalIgnoreCase))
                 _visibleMods.Add(mod);
@@ -394,8 +408,16 @@ internal sealed class ModManagerPage : LinearLayout
         RefreshView(scrollToTop: true);
 
         bool hasMods = _mods.Count > 0;
-        _emptyText.Text = hasMods ? $"No mods match \"{query}\"" : "No mods found.";
-        _emptyHint.Text = hasMods ? "Try a different name." : "Tap + to install your first mod.";
+        string noMatch = _filter switch
+        {
+            FilterEnabled => "No enabled mods.",
+            FilterDisabled => "No disabled mods.",
+            _ => $"No mods match \"{query}\"",
+        };
+        _emptyText.Text = hasMods ? noMatch : "No mods found.";
+        _emptyHint.Text = hasMods
+            ? (query.Length > 0 ? "Try a different name." : "Change the filter.")
+            : "Tap + to install your first mod.";
     }
 
     /// <summary>เปลี่ยนโหมดเรียงจากเมนู — เนื้อหาเปลี่ยนลำดับทั้งชุด จึงกลับไปหน้าแรก</summary>
@@ -524,7 +546,7 @@ internal sealed class ModManagerPage : LinearLayout
 
         //refresh
         ApplyList();
-        UpdateMeta();
+        UpdateFilterChips();
         RestoreScroll(savedPage, savedPosition, savedOffset);
         Console.WriteLine($"Refresh Mods done: {_mods.Count} mods in {sw.ElapsedMilliseconds} ms");
         RecomputeModSizes();
@@ -603,14 +625,76 @@ internal sealed class ModManagerPage : LinearLayout
     private void ToggleMod(ModInfo mod)
     {
         mod.Enabled = !mod.Enabled;
+        UpdateFilterChips();
+
+        //อยู่ในโหมดกรองอยู่ → mod อาจหลุด/เข้าชุดที่เห็น ต้องกรองใหม่
+        if (_filter != FilterAll)
+        {
+            ApplyList();
+            return;
+        }
 
         int position = _pageMods.IndexOf(mod);
         if (position >= 0)
             _adapter.NotifyItemChanged(position);
-        UpdateMeta();
     }
 
-    void UpdateMeta()
+    TextView CreateFilterChip(Context context, int filter)
+    {
+        var chip = new TextView(context)
+        {
+            Text = filter switch
+            {
+                FilterEnabled => "Enable",
+                FilterDisabled => "Disable",
+                _ => "All",
+            },
+            Clickable = true,
+            Focusable = true,
+            Gravity = GravityFlags.Center
+        };
+        chip.SetTextSize(ComplexUnitType.Sp, 16);
+        chip.SetTypeface(LauncherTheme.TitleTypeface, TypefaceStyle.Normal);
+        chip.SetIncludeFontPadding(false);
+        chip.SetPadding(
+            UI.Dp(context, 15), UI.Dp(context, 7),
+            UI.Dp(context, 15), UI.Dp(context, 7));
+        chip.LayoutParameters = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WrapContent,
+            ViewGroup.LayoutParams.WrapContent)
+        { RightMargin = UI.Dp(context, 9) };
+
+        ApplyChipStyle(chip, _filter == filter);
+
+        chip.Click += (s, e) =>
+        {
+            _filter = filter;
+            for (int i = FilterAll; i <= FilterDisabled; i++)
+                ApplyChipStyle(_filterChips[i], i == _filter);
+            ApplyList();
+        };
+
+        return chip;
+    }
+
+    void ApplyChipStyle(TextView chip, bool selected)
+    {
+        chip.SetTextColor(LauncherTheme.Parse(
+            selected ? LauncherTheme.AccentHex : LauncherTheme.TextSecondaryHex));
+
+        var background = new GradientDrawable();
+        background.SetShape(ShapeType.Rectangle);
+        background.SetCornerRadius(UI.Dp(_context, LauncherTheme.ChipRadiusDp));
+        background.SetColor(LauncherTheme.Parse(
+            selected ? LauncherTheme.StatusOkBackgroundHex : LauncherTheme.SurfaceVariantHex));
+        if (selected)
+            background.SetStroke(UI.Dp(_context, 1),
+                LauncherTheme.Parse(LauncherTheme.StatusOkTextHex));
+
+        chip.Background = background;
+    }
+
+    void UpdateFilterChips()
     {
         int enabled = 0;
         foreach (var mod in _mods)
@@ -618,7 +702,10 @@ internal sealed class ModManagerPage : LinearLayout
             if (mod.Enabled)
                 enabled++;
         }
-        _metaText.Text = $"mods {_mods.Count} - enabled {enabled} - disabled {_mods.Count - enabled}";
+
+        _filterChips[FilterAll].Text = $"All ({_mods.Count})";
+        _filterChips[FilterEnabled].Text = $"Enable ({enabled})";
+        _filterChips[FilterDisabled].Text = $"Disable ({_mods.Count - enabled})";
     }
 
     private void OpenModFolder(ModInfo mod)
