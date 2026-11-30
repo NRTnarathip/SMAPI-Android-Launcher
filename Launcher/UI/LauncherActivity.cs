@@ -47,6 +47,7 @@ public class LauncherActivity : AppCompatActivity
 
         //ready
         LauncherTheme.Load();
+        LauncherOrientation.Apply(this);
         SetupLauncherPage();
         SetDarkMode();
 
