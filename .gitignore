@@ -374,6 +374,7 @@ FodyWeavers.xsd
 /.agents/skills/*
 !/.agents/skills/release-notes/
 !/.agents/skills/discord-announcement/
+!/.agents/skills/release/
 /tests
 
 # Named release APKs produced by build-release.cmd (binaries, not source)
