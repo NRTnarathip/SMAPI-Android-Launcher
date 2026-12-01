@@ -1,10 +1,13 @@
 ﻿using Newtonsoft.Json.Linq;
 using Launcher.Tool;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
 using System.Text;
+using System.Threading.Tasks;
+using Xamarin.Essentials;
 
 namespace Launcher.UI;
 
@@ -62,7 +65,7 @@ internal static class ModInstaller
     }
 
     //Install Mod Zip Single, Pack Mods
-    public static void InstallModPackZip(string zipFilePath, ZipArchive zip)
+    public static string InstallModPackZip(string zipFilePath, ZipArchive zip)
     {
         //extract mod
         ExtractModZipFile(zipFilePath, zip, ModTool.ModsDir);
@@ -83,64 +86,99 @@ internal static class ModInstaller
             logBuilder.AppendLine($"[{i + 1}]: {dirInfo.Name}");
         }
 
-        DialogTool.Show("Installed Mod Pack", logBuilder.ToString());
+        return logBuilder.ToString();
     }
     public static async void OnClickInstallMod(Action OnInstalledCallback = null)
     {
         try
         {
-            var pickFile = await FilePickerTool.PickZipFile();
-            if (pickFile == null)
+            var files = await FilePickerTool.PickZipFiles();
+            if (files is null || files.Count == 0)
                 return;
 
-            using var zip = ZipFile.OpenRead(pickFile.FullPath);
-            var entries = zip.Entries;
-            var manifestEntires = entries.Where(entry => entry.Name == ModTool.ManifiestFileName).ToArray();
-            if (manifestEntires.Length == 0)
+            TaskTool.Run(LauncherActivity.Instance, () =>
             {
-                ToastNotifyTool.Notify("Not found manifest.json");
-                return;
-            }
-
-            bool isModPack = manifestEntires.Length != 1;
-            if (isModPack)
-            {
-                InstallModPackZip(pickFile.FullPath, zip);
-                OnInstalledCallback.Invoke();
-                return;
-            }
-
-            //try unpack into mods dir
-            var manifestText = ReadManifest(manifestEntires[0]);
-            var manifestJson = JObject.Parse(manifestText);
-            string modName = manifestJson["Name"].ToString();
-
-            ExtractModZipFile(pickFile.FileName, zip, Path.Combine(ModsDirPath));
-            zip.Dispose();
-
-            var modVersion = manifestJson["Version"].ToString();
-            var author = manifestJson["Author"].ToString();
-            var modLogBuilder = new StringBuilder();
-            modLogBuilder.AppendLine($"Name: {modName}");
-            modLogBuilder.AppendLine($"Version: {modVersion}");
-            modLogBuilder.AppendLine($"Author: {author}");
-
-            var minGameVersion = GetMinGameVersion(manifestJson);
-            if (minGameVersion != null)
-                modLogBuilder.AppendLine($"Minimum Game Version: " + minGameVersion);
-
-            var minSMAPIVersion = GetMinSMAPIVersion(manifestJson);
-            if (minSMAPIVersion != null)
-                modLogBuilder.AppendLine($"Minimum SMAPI Version: " + minSMAPIVersion);
-
-
-            DialogTool.Show("Installed Mod", modLogBuilder.ToString());
-            OnInstalledCallback?.Invoke();
+                InstallModZips(files, OnInstalledCallback);
+                return Task.CompletedTask;
+            });
         }
         catch (Exception ex)
         {
             ErrorDialogTool.Show(ex);
         }
+    }
+
+    /// <summary>ติดตั้งหลายไฟล์แบบต่อเนื่อง: progress popup + สรุปผลท้ายงาน (ไฟล์เสียไม่หยุดทั้งชุด)</summary>
+    static void InstallModZips(List<string> files, Action onInstalledCallback)
+    {
+        TaskTool.SetTitle("Installing Mods");
+        var report = new StringBuilder();
+        var failed = 0;
+
+        for (int i = 0; i < files.Count; i++)
+        {
+            var file = files[i];
+            var fileName = Path.GetFileName(file);
+            TaskTool.NewLine($"[{i + 1}/{files.Count}] {fileName}");
+            TaskTool.SetProgress(i * 100 / files.Count);
+
+            try
+            {
+                report.AppendLine(InstallModZip(file));
+            }
+            catch (Exception ex)
+            {
+                failed++;
+                report.AppendLine($"Failed: {fileName}: {ex.Message}");
+                TaskTool.NewLine("Failed: " + ex.Message);
+            }
+            finally
+            {
+                // ไฟล์เป็นสำเนาใน cache ที่ picker สร้างไว้ ใช้เสร็จแล้วลบได้
+                try { File.Delete(file); } catch (Exception) { }
+            }
+        }
+
+        TaskTool.SetProgress(100);
+        TaskTool.NewLine($"Done: {files.Count - failed} installed, {failed} failed");
+
+        // ปิด progress ก่อนแล้วค่อยสรุปผล ไม่ให้ dialog ซ้อนกัน
+        TaskTool.CloseBusyDialog();
+        DialogTool.Show(files.Count == 1 ? "Installed Mod" : "Installed Mods", report.ToString());
+        TaskTool.RunMainThread(() => onInstalledCallback?.Invoke());
+    }
+
+    static string InstallModZip(string filePath)
+    {
+        using var zip = ZipFile.OpenRead(filePath);
+        var manifestEntires = zip.Entries
+            .Where(entry => entry.Name == ModTool.ManifiestFileName).ToArray();
+
+        if (manifestEntires.Length == 0)
+            throw new Exception("Not found manifest.json");
+
+        //mod pack: หลาย manifest ใน zip เดียว
+        if (manifestEntires.Length > 1)
+            return InstallModPackZip(filePath, zip);
+
+        //try unpack into mods dir
+        var manifestJson = JObject.Parse(ReadManifest(manifestEntires[0]));
+        ExtractModZipFile(Path.GetFileName(filePath), zip, Path.Combine(ModsDirPath));
+
+        var modLogBuilder = new StringBuilder();
+        modLogBuilder.AppendLine($"Name: {manifestJson["Name"]}");
+        modLogBuilder.AppendLine($"Version: {manifestJson["Version"]}");
+        modLogBuilder.AppendLine($"Author: {manifestJson["Author"]}");
+
+        var minGameVersion = GetMinGameVersion(manifestJson);
+        if (minGameVersion != null)
+            modLogBuilder.AppendLine($"Minimum Game Version: " + minGameVersion);
+
+        var minSMAPIVersion = GetMinSMAPIVersion(manifestJson);
+        if (minSMAPIVersion != null)
+            modLogBuilder.AppendLine($"Minimum SMAPI Version: " + minSMAPIVersion);
+
+        return modLogBuilder.ToString();
     }
     public static void ExtractModZipFile(string zipFilePath, ZipArchive zip, string outputDir)
     {

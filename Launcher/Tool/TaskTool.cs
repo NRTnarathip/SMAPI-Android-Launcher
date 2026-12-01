@@ -86,6 +86,11 @@ internal static class TaskTool
         RunMainThread(() => _busyDialog?.SetTitleText(title));
     }
 
+    public static void SetProgress(int percent)
+    {
+        RunMainThread(() => _busyDialog?.SetProgress(percent));
+    }
+
     public static void Fail(string message)
     {
         // set ก่อนเพื่อให้ Run() เห็นค่าแล้วไม่ปิด dialog

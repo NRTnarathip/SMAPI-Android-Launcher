@@ -105,6 +105,13 @@ internal sealed class BusyDialog : Dialog
 
     public void SetTitleText(string text) => _title.Text = text;
 
+    /// <summary>progress แบบกำหนดค่าได้ 0-100 (ใช้ตอนติดตั้ง mod หลายไฟล์)</summary>
+    public void SetProgress(int percent)
+    {
+        _bar.Indeterminate = false;
+        _bar.Progress = Math.Clamp(percent, 0, 100);
+    }
+
     public void AppendLine(string message)
     {
         var text = _log.Text;

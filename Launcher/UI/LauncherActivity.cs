@@ -99,6 +99,13 @@ public class LauncherActivity : AppCompatActivity
         base.OnDestroy();
     }
 
+    // ผลจาก zip picker ที่ FilePickerTool เปิดเอง
+    protected override void OnActivityResult(int requestCode, Result resultCode, Intent? data)
+    {
+        base.OnActivityResult(requestCode, resultCode, data);
+        FilePickerTool.HandleActivityResult(requestCode, resultCode, data);
+    }
+
     private void SetDarkMode()
     {
         AppCompatDelegate.DefaultNightMode = AppCompatDelegate.ModeNightYes;
