@@ -120,10 +120,18 @@ public class LauncherActivity : AppCompatActivity
     /// </summary>
     private void ProcessAdbExtras()
     {
-        if (AdbExtraTool.IsClickStartGame(this))
+        if (AdbExtraTool.ConsumeIsClickStartGame(Intent))
         {
             OnClickStartGame();
         }
+    }
+
+    // shortcut บน home screen: ถ้า launcher ยังอยู่ (singleInstance) ระบบส่ง intent มาทางนี้แทน OnCreate
+    protected override void OnNewIntent(Intent? intent)
+    {
+        base.OnNewIntent(intent);
+        if (intent is not null && AdbExtraTool.ConsumeIsClickStartGame(intent))
+            OnClickStartGame();
     }
 
     // เปิดจากไอคอน = session ใหม่: ถ้า process นี้เคยรันเกมมาแล้ว (กด Home/recents ไม่ผ่าน OnCreate)

@@ -5,6 +5,7 @@ using Android.Graphics.Drawables;
 using Android.Util;
 using Android.Views;
 using Android.Widget;
+using Launcher.Tool;
 using System;
 using Orientation = Android.Widget.Orientation;
 
@@ -52,13 +53,18 @@ internal sealed class SettingsPage : LinearLayout
             index => ApplyOrientation(context, index)),
             new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
             { TopMargin = UI.Dp(context, 16) });
+
+        body.AddView(CreateActionField(context, "Play Game Shortcut",
+            "Add to Home Screen",
+            () => ShortcutTool.RequestPlayGameShortcut(context)),
+            new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
+            { TopMargin = UI.Dp(context, 16) });
     }
 
-    static LinearLayout CreateSelectField(Context context, string title,
-        string[] items, int selectedIndex, Action<int> onSelected)
+    /// <summary>โครง field แบบสองชั้น: หัวข้อด้านบน + กล่องแถวที่กดได้ (ใช้ร่วมกันทั้ง select และ action)</summary>
+    static LinearLayout CreateFieldShell(Context context, string title, out LinearLayout box)
     {
         var field = new LinearLayout(context) { Orientation = Orientation.Vertical };
-        int selected = selectedIndex;
 
         var titleView = new TextView(context) { Text = title };
         titleView.SetTextSize(ComplexUnitType.Sp, 13);
@@ -66,7 +72,7 @@ internal sealed class SettingsPage : LinearLayout
         titleView.SetPadding(UI.Dp(context, 4), 0, 0, UI.Dp(context, 6));
         field.AddView(titleView);
 
-        var box = new LinearLayout(context) { Orientation = Orientation.Horizontal };
+        box = new LinearLayout(context) { Orientation = Orientation.Horizontal };
         box.SetGravity(GravityFlags.CenterVertical);
         box.SetPadding(UI.Dp(context, 16), 0, UI.Dp(context, 12), 0);
         box.Clickable = true;
@@ -77,6 +83,37 @@ internal sealed class SettingsPage : LinearLayout
             LauncherTheme.DividerHex);
         field.AddView(box, new LayoutParams(
             ViewGroup.LayoutParams.MatchParent, UI.Dp(context, 52)));
+        return field;
+    }
+
+    /// <summary>แถวกดได้ที่ทำงานทันที (ไม่ใช่เลือกค่า) — เช่น "Add to Home Screen"</summary>
+    static LinearLayout CreateActionField(Context context, string title,
+        string actionText, Action onClick)
+    {
+        var field = CreateFieldShell(context, title, out var box);
+
+        var actionView = new TextView(context) { Text = actionText };
+        actionView.SetTextSize(ComplexUnitType.Sp, 15);
+        actionView.SetTextColor(LauncherTheme.Parse(LauncherTheme.AccentHex));
+        actionView.SetTypeface(LauncherTheme.TitleTypeface, TypefaceStyle.Normal);
+        box.AddView(actionView, new LinearLayout.LayoutParams(
+            0, ViewGroup.LayoutParams.WrapContent, 1f));
+
+        var chevron = new TextView(context) { Text = "›" };
+        chevron.SetTextSize(ComplexUnitType.Sp, 15);
+        chevron.SetTextColor(LauncherTheme.Parse(LauncherTheme.TextSecondaryHex));
+        chevron.SetPadding(UI.Dp(context, 8), 0, 0, 0);
+        box.AddView(chevron);
+
+        box.Click += (s, e) => onClick();
+        return field;
+    }
+
+    static LinearLayout CreateSelectField(Context context, string title,
+        string[] items, int selectedIndex, Action<int> onSelected)
+    {
+        var field = CreateFieldShell(context, title, out var box);
+        int selected = selectedIndex;
 
         var valueView = new TextView(context) { Text = items[selected] };
         valueView.SetTextSize(ComplexUnitType.Sp, 15);
