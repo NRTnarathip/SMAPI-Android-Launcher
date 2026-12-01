@@ -5,9 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
-using System.Text;
 using System.Threading.Tasks;
-using Xamarin.Essentials;
 
 namespace Launcher.UI;
 
@@ -65,28 +63,24 @@ internal static class ModInstaller
     }
 
     //Install Mod Zip Single, Pack Mods
-    public static string InstallModPackZip(string zipFilePath, ZipArchive zip)
+    public static ModInstallResult InstallModPackZip(string zipFilePath, ZipArchive zip)
     {
         //extract mod
         ExtractModZipFile(zipFilePath, zip, ModTool.ModsDir);
 
-        //print log
-        var entries = zip.Entries;
-        var manifestEntires = entries.Where(entry => entry.Name == ModTool.ManifiestFileName).ToArray();
-        var logBuilder = new StringBuilder();
-        var fileInfo = new FileInfo(zipFilePath);
-        logBuilder.AppendLine("Mod zip: " + fileInfo.Name);
-        logBuilder.AppendLine("");
-        logBuilder.AppendLine("List mods: " + manifestEntires.Length);
-        for (int i = 0; i < manifestEntires.Length; i++)
-        {
-            var manifestEntry = manifestEntires[i];
-            var modDir = manifestEntry.FullName.Replace($"/{ModTool.ManifiestFileName}", "");
-            var dirInfo = new DirectoryInfo(modDir);
-            logBuilder.AppendLine($"[{i + 1}]: {dirInfo.Name}");
-        }
+        var result = new ModInstallResult { ZipFileName = Path.GetFileName(zipFilePath) };
+        foreach (var entry in zip.Entries.Where(entry => entry.Name == ModTool.ManifiestFileName))
+            result.Mods.Add(ReadModNameVersion(entry));
 
-        return logBuilder.ToString();
+        return result;
+    }
+
+    static (string Name, string Version) ReadModNameVersion(ZipArchiveEntry entry)
+    {
+        var manifest = JObject.Parse(ReadManifest(entry));
+        return (
+            manifest["Name"]?.ToString() ?? "(unknown)",
+            manifest["Version"]?.ToString() ?? "?");
     }
     public static async void OnClickInstallMod(Action OnInstalledCallback = null)
     {
@@ -112,8 +106,8 @@ internal static class ModInstaller
     static void InstallModZips(List<string> files, Action onInstalledCallback)
     {
         TaskTool.SetTitle("Installing Mods");
-        var report = new StringBuilder();
-        var failed = 0;
+        var results = new List<ModInstallResult>();
+        var failures = new List<string>();
 
         for (int i = 0; i < files.Count; i++)
         {
@@ -124,12 +118,11 @@ internal static class ModInstaller
 
             try
             {
-                report.AppendLine(InstallModZip(file));
+                results.Add(InstallModZip(file));
             }
             catch (Exception ex)
             {
-                failed++;
-                report.AppendLine($"Failed: {fileName}: {ex.Message}");
+                failures.Add($"{fileName}: {ex.Message}");
                 TaskTool.NewLine("Failed: " + ex.Message);
             }
             finally
@@ -140,15 +133,18 @@ internal static class ModInstaller
         }
 
         TaskTool.SetProgress(100);
-        TaskTool.NewLine($"Done: {files.Count - failed} installed, {failed} failed");
+        TaskTool.NewLine($"Done: {results.Count} installed, {failures.Count} failed");
 
         // ปิด progress ก่อนแล้วค่อยสรุปผล ไม่ให้ dialog ซ้อนกัน
         TaskTool.CloseBusyDialog();
-        DialogTool.Show(files.Count == 1 ? "Installed Mod" : "Installed Mods", report.ToString());
-        TaskTool.RunMainThread(() => onInstalledCallback?.Invoke());
+        TaskTool.RunMainThread(() =>
+        {
+            new ModInstallResultDialog(LauncherActivity.Instance, results, failures).Show();
+            onInstalledCallback?.Invoke();
+        });
     }
 
-    static string InstallModZip(string filePath)
+    static ModInstallResult InstallModZip(string filePath)
     {
         using var zip = ZipFile.OpenRead(filePath);
         var manifestEntires = zip.Entries
@@ -165,20 +161,15 @@ internal static class ModInstaller
         var manifestJson = JObject.Parse(ReadManifest(manifestEntires[0]));
         ExtractModZipFile(Path.GetFileName(filePath), zip, Path.Combine(ModsDirPath));
 
-        var modLogBuilder = new StringBuilder();
-        modLogBuilder.AppendLine($"Name: {manifestJson["Name"]}");
-        modLogBuilder.AppendLine($"Version: {manifestJson["Version"]}");
-        modLogBuilder.AppendLine($"Author: {manifestJson["Author"]}");
-
-        var minGameVersion = GetMinGameVersion(manifestJson);
-        if (minGameVersion != null)
-            modLogBuilder.AppendLine($"Minimum Game Version: " + minGameVersion);
-
-        var minSMAPIVersion = GetMinSMAPIVersion(manifestJson);
-        if (minSMAPIVersion != null)
-            modLogBuilder.AppendLine($"Minimum SMAPI Version: " + minSMAPIVersion);
-
-        return modLogBuilder.ToString();
+        return new ModInstallResult
+        {
+            ZipFileName = Path.GetFileName(filePath),
+            Mods =
+            {
+                (manifestJson["Name"]?.ToString() ?? "(unknown)",
+                 manifestJson["Version"]?.ToString() ?? "?"),
+            },
+        };
     }
     public static void ExtractModZipFile(string zipFilePath, ZipArchive zip, string outputDir)
     {

@@ -74,31 +74,35 @@ internal static class FilePickerTool
             return;
         }
 
+        // คัดลอกไฟล์ mod ได้หลักสิบ-ร้อย MB: ต้องทำนอก main thread ไม่งั้น ANR
         var context = Launcher.UI.LauncherActivity.Instance;
-        var files = new List<string>();
-        try
+        _ = Task.Run(() =>
         {
-            var single = data.Data;
-            if (single is not null)
-                files.Add(CopyToCache(context, single));
-
-            var clip = data.ClipData;
-            if (clip is not null)
+            var files = new List<string>();
+            try
             {
-                for (int i = 0; i < clip.ItemCount; i++)
+                var single = data.Data;
+                if (single is not null)
+                    files.Add(CopyToCache(context, single));
+
+                var clip = data.ClipData;
+                if (clip is not null)
                 {
-                    var uri = clip.GetItemAt(i)?.Uri;
-                    if (uri is not null && uri != single)
-                        files.Add(CopyToCache(context, uri));
+                    for (int i = 0; i < clip.ItemCount; i++)
+                    {
+                        var uri = clip.GetItemAt(i)?.Uri;
+                        if (uri is not null && uri != single)
+                            files.Add(CopyToCache(context, uri));
+                    }
                 }
             }
-        }
-        catch (Exception ex)
-        {
-            ErrorDialogTool.Show(ex);
-        }
+            catch (Exception ex)
+            {
+                ErrorDialogTool.Show(ex);
+            }
 
-        pending.SetResult(files);
+            pending.SetResult(files);
+        });
     }
 
     //android 6 --> 10 ต้องขอ External read/write เอง; SAF ของ 11+ ไม่ต้อง
