@@ -24,15 +24,6 @@ internal static class ShortcutTool
 
         var manager = (ShortcutManager)context.GetSystemService(Context.ShortcutService);
 
-        foreach (var pinned in manager.PinnedShortcuts)
-        {
-            if (pinned.Id != PlayGameShortcutId)
-                continue;
-
-            ToastNotifyTool.Notify("Play Game shortcut is already on your home screen");
-            return;
-        }
-
         if (manager.IsRequestPinShortcutSupported is false)
         {
             ToastNotifyTool.Notify("Your launcher does not support home screen shortcuts");
@@ -41,8 +32,8 @@ internal static class ShortcutTool
 
         var shortcut = new ShortcutInfo.Builder(context, PlayGameShortcutId)
             .SetShortLabel("Play Game")
-            .SetLongLabel("Play Stardew Valley with SMAPI")
-            .SetIcon(Icon.CreateWithResource(context, Resource.Drawable.smapi_icon))
+            .SetLongLabel("Play Game")
+            .SetIcon(Icon.CreateWithResource(context, Resource.Drawable.ic_shortcut))
             .SetIntent(AdbExtraTool.CreateStartGameIntent(context))
             .Build();
 
