@@ -7,6 +7,7 @@ using Android.Views;
 using Android.Widget;
 using Launcher.Tool;
 using System;
+using System.Collections.Generic;
 using Orientation = Android.Widget.Orientation;
 
 namespace Launcher.UI.Pages;
@@ -128,24 +129,49 @@ internal sealed class SettingsPage : LinearLayout
         chevron.SetPadding(UI.Dp(context, 8), 0, 0, 0);
         box.AddView(chevron);
 
+        ListPopupWindow? popup = null;
+        long dismissedAt = 0;
+
         void ShowPopup()
         {
-            var popup = new ListPopupWindow(context)
+            // tap นอก popup ปิดก่อน click จะถึง box: กันเปิดใหม่ทันทีในจังหวะเดียวกัน
+            if (Environment.TickCount64 - dismissedAt < 300)
+                return;
+
+            if (popup != null && popup.IsShowing)
             {
-                AnchorView = box,
-                Width = box.Width,
-            };
-            popup.SetBackgroundDrawable(CreatePopupBackground(context));
-            popup.SetAdapter(new DropdownAdapter(context, items, selected));
+                popup.Dismiss();
+                return;
+            }
+
+            var options = new List<string>();
+            var indices = new List<int>();
+            for (int i = 0; i < items.Length; i++)
+            {
+                if (i == selected)
+                    continue;
+                options.Add(items[i]);
+                indices.Add(i);
+            }
+
+            if (popup == null)
+            {
+                popup = new ListPopupWindow(context)
+                {
+                    AnchorView = box,
+                    Width = box.Width,
+                };
+                popup.SetBackgroundDrawable(CreatePopupBackground(context));
+                popup.DismissEvent += (s, e) => dismissedAt = Environment.TickCount64;
+            }
+
+            popup.SetAdapter(new DropdownAdapter(context, options.ToArray()));
             popup.SetOnItemClickListener(new ItemClickListener(position =>
             {
                 popup.Dismiss();
-                if (position == selected)
-                    return;
-
-                selected = position;
-                valueView.Text = items[position];
-                onSelected(position);
+                selected = indices[position];
+                valueView.Text = items[selected];
+                onSelected(selected);
             }));
             popup.Show();
         }
@@ -194,14 +220,13 @@ internal sealed class SettingsPage : LinearLayout
             => _onClick(position);
     }
 
-    /// <summary>แถวใน popup: สีตามธีมปัจจุบัน + เครื่องหมาย ✓ ตัวที่เลือก</summary>
+    /// <summary>แถวใน popup: สีตามธีมปัจจุบัน (ตัวที่เลือกไม่ขึ้นในลิสต์)</summary>
     sealed class DropdownAdapter : ArrayAdapter<string>
     {
-        readonly int _selected;
-
-        public DropdownAdapter(Context context, string[] items, int selectedIndex)
+        public DropdownAdapter(Context context, string[] items)
             : base(context, Android.Resource.Layout.SimpleListItem1, items)
-            => _selected = selectedIndex;
+        {
+        }
 
         public override View GetView(int position, View? convertView, ViewGroup parent)
         {
@@ -218,15 +243,6 @@ internal sealed class SettingsPage : LinearLayout
             text.SetTypeface(LauncherTheme.TitleTypeface, TypefaceStyle.Normal);
             row.AddView(text, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WrapContent, 1f));
-
-            if (position == _selected)
-            {
-                var check = new TextView(context) { Text = "✓" };
-                check.SetTextSize(ComplexUnitType.Sp, 16);
-                check.SetTextColor(LauncherTheme.Parse(LauncherTheme.AccentHex));
-                check.SetPadding(UI.Dp(context, 8), 0, 0, 0);
-                row.AddView(check);
-            }
 
             return row;
         }
