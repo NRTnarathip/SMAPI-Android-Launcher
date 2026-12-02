@@ -2,6 +2,7 @@
 using Android.Content;
 using Android.Content.PM;
 using Android.Provider;
+using SharpCompress.Archives;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -58,6 +59,41 @@ internal static class FileTool
     //beware don't use entry.Name, it's not works if it dir entry
     internal static bool IsEntryDirectory(ZipArchiveEntry entry) => entry.FullName.EndsWith("/");
     internal static bool IsEntryFile(ZipArchiveEntry entry) => !IsEntryDirectory(entry);
+
+    /// <summary>แตก archive (zip/rar) ลงโฟลเดอร์ปลายทาง — SharpCompress รองรับทั้งสองแบบ</summary>
+    internal static void ExtractArchiveTo(string archivePath, string destinationDir)
+    {
+        using var archive = ArchiveFactory.OpenArchive(archivePath);
+        ExtractArchiveTo(archive, destinationDir);
+    }
+
+    internal static void ExtractArchiveTo(IArchive archive, string destinationDir)
+    {
+        foreach (var entry in archive.Entries)
+        {
+            if (entry.IsDirectory)
+                continue;
+
+            var destPath = SafeJoin(destinationDir, entry.Key);
+            MakeSureFilePath(destPath);
+            using var input = entry.OpenEntryStream();
+            using var output = File.Create(destPath);
+            input.CopyTo(output);
+        }
+    }
+
+    /// <summary>กัน path traversal จากชื่อ entry ใน archive ที่ผู้ใช้ pick มา (trust boundary)</summary>
+    internal static string SafeJoin(string root, string relativePath)
+    {
+        var rootFull = Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar)
+            + Path.DirectorySeparatorChar;
+        var dest = Path.GetFullPath(Path.Combine(root, relativePath.Replace('\\', '/')));
+
+        if (dest.StartsWith(rootFull, StringComparison.Ordinal) is false)
+            throw new InvalidDataException("Unsafe archive entry: " + relativePath);
+
+        return dest;
+    }
 
     internal static void OpenAppFilesExternalFilesDir(string additionPath)
     {

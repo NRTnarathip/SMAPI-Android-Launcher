@@ -49,7 +49,7 @@ internal static class FilePickerTool
     }
 
     /// <summary>
-    /// เลือกไฟล์ zip ได้หลายไฟล์ คืนเป็น path ของสำเนาใน cache dir
+    /// เลือกไฟล์ mod (.zip/.rar) ได้หลายไฟล์ คืนเป็น path ของสำเนาใน cache dir
     /// (Xamarin.Essentials 1.7.7 ไม่ส่ง EXTRA_ALLOW_MULTIPLE จึงต้องเปิด picker เอง)
     /// </summary>
     public static Task<List<string>> PickZipFiles(string title = null)
@@ -60,7 +60,8 @@ internal static class FilePickerTool
             return Task.FromResult<List<string>>(null);
         }
 
-        return StartMultiPick("application/zip");
+        // DocumentsUI มอง .rar เป็น mime แปลก ๆ แล้วเทาไฟล์ทิ้งถ้าใส่ตัวกรอง — ใช้ */* แล้วตรวจ ext ตอนติดตั้ง
+        return StartMultiPick(["*/*"]);
     }
 
     /// <summary>เลือก archive (.zip/.rar) ได้หลายไฟล์ — ใช้ */* แล้วให้ผู้เรียกตรวจนามสกุลเอง</summary>
@@ -72,10 +73,10 @@ internal static class FilePickerTool
             return Task.FromResult<List<string>>(null);
         }
 
-        return StartMultiPick("*/*");
+        return StartMultiPick(["*/*"]);
     }
 
-    static Task<List<string>> StartMultiPick(string mimeType)
+    static Task<List<string>> StartMultiPick(string[] mimeTypes)
     {
         var activity = Launcher.UI.LauncherActivity.Instance;
         if (activity is null)
@@ -93,12 +94,21 @@ internal static class FilePickerTool
             stale.TrySetResult(null);
         }
 
-        InstallDebug.Log($"pick: start picker ({mimeType})");
+        InstallDebug.Log($"pick: start picker ({string.Join(",", mimeTypes)})");
         _pending = new TaskCompletionSource<List<string>>();
 
         var intent = new Intent(Intent.ActionOpenDocument);
         intent.AddCategory(Intent.CategoryOpenable);
-        intent.SetType(mimeType);
+        if (mimeTypes.Length == 1)
+        {
+            intent.SetType(mimeTypes[0]);
+        }
+        else
+        {
+            // ACTION_OPEN_DOCUMENT: หลาย mime ต้อง type */* + EXTRA_MIME_TYPES
+            intent.SetType("*/*");
+            intent.PutExtra(Intent.ExtraMimeTypes, mimeTypes);
+        }
         intent.PutExtra(Intent.ExtraAllowMultiple, true);
         try
         {

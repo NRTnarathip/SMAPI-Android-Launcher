@@ -1,6 +1,5 @@
 using Android.App;
 using Launcher.Tool;
-using SharpCompress.Archives;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -205,35 +204,9 @@ internal static class SaveManagerTool
         return result;
     }
 
-    /// <summary>zip ใช้ BCL ได้ แต่ rar ต้อง SharpCompress — เลยใช้ extractor เดียวรองรับทั้งสอง</summary>
-    static void ExtractArchive(string archivePath, string staging)
-    {
-        using var archive = ArchiveFactory.OpenArchive(archivePath);
-        foreach (var entry in archive.Entries)
-        {
-            if (entry.IsDirectory)
-                continue;
-
-            var destPath = SafeJoin(staging, entry.Key);
-            FileTool.MakeSureFilePath(destPath);
-            using var input = entry.OpenEntryStream();
-            using var output = File.Create(destPath);
-            input.CopyTo(output);
-        }
-    }
-
-    /// <summary>กัน path traversal จากชื่อ entry ใน archive ที่ผู้ใช้ pick มา (trust boundary)</summary>
-    static string SafeJoin(string root, string relativePath)
-    {
-        var rootFull = Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar)
-            + Path.DirectorySeparatorChar;
-        var dest = Path.GetFullPath(Path.Combine(root, relativePath.Replace('\\', '/')));
-
-        if (dest.StartsWith(rootFull, StringComparison.Ordinal) is false)
-            throw new InvalidDataException("Unsafe archive entry: " + relativePath);
-
-        return dest;
-    }
+    /// <summary>zip ใช้ BCL ได้ แต่ rar ต้อง SharpCompress — helper ร่วมอยู่ใน FileTool</summary>
+    static void ExtractArchive(string archivePath, string staging) =>
+        FileTool.ExtractArchiveTo(archivePath, staging);
 
     static void CopyDirectory(string sourceDir, string targetDir)
     {

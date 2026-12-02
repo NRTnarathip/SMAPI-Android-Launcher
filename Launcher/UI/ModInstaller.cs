@@ -1,5 +1,6 @@
 ﻿using Newtonsoft.Json.Linq;
 using Launcher.Tool;
+using SharpCompress.Archives;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -82,6 +83,15 @@ internal static class ModInstaller
             manifest["Name"]?.ToString() ?? "(unknown)",
             manifest["Version"]?.ToString() ?? "?");
     }
+
+    static (string Name, string Version) ReadModNameVersion(IArchiveEntry entry)
+    {
+        using var reader = new StreamReader(entry.OpenEntryStream());
+        var manifest = JObject.Parse(reader.ReadToEnd());
+        return (
+            manifest["Name"]?.ToString() ?? "(unknown)",
+            manifest["Version"]?.ToString() ?? "?");
+    }
     public static async void OnClickInstallMod(Action OnInstalledCallback = null)
     {
         InstallDebug.Log("install: tap");
@@ -131,7 +141,7 @@ internal static class ModInstaller
 
             try
             {
-                results.Add(InstallModZip(file));
+                results.Add(InstallModFile(file));
                 InstallDebug.Log($"install: installed {fileName}");
             }
             catch (Exception ex)
@@ -160,6 +170,40 @@ internal static class ModInstaller
             new ModInstallResultDialog(LauncherActivity.Instance, results, failures).Show();
             onInstalledCallback?.Invoke();
         });
+    }
+
+    static ModInstallResult InstallModFile(string filePath)
+    {
+        return Path.GetExtension(filePath).ToLowerInvariant() switch
+        {
+            ".rar" => InstallModRar(filePath),
+            ".zip" => InstallModZip(filePath),
+            _ => throw new Exception("Unsupported file type: " + Path.GetExtension(filePath)),
+        };
+    }
+
+    /// <summary>rar: ใช้ SharpCompress (BCL อ่านไม่ได้) — manifest ทุกตัวใน archive นับเป็นม็อด</summary>
+    static ModInstallResult InstallModRar(string filePath)
+    {
+        using var archive = ArchiveFactory.OpenArchive(filePath);
+        var manifestEntries = archive.Entries
+            .Where(entry => entry.IsDirectory is false
+                && string.Equals(
+                    Path.GetFileName(entry.Key?.Replace('\\', '/')),
+                    ModTool.ManifiestFileName,
+                    StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+
+        if (manifestEntries.Length == 0)
+            throw new Exception("Not found manifest.json");
+
+        FileTool.ExtractArchiveTo(archive, ModsDirPath);
+
+        var result = new ModInstallResult { ZipFileName = Path.GetFileName(filePath) };
+        foreach (var entry in manifestEntries)
+            result.Mods.Add(ReadModNameVersion(entry));
+
+        return result;
     }
 
     static ModInstallResult InstallModZip(string filePath)
