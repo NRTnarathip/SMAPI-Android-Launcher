@@ -60,6 +60,12 @@ internal sealed class SettingsPage : LinearLayout
             () => ShortcutTool.RequestPlayGameShortcut(context)),
             new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
             { TopMargin = UI.Dp(context, 16) });
+
+        body.AddView(CreateActionField(context, "Install Debug Log",
+            "View Log",
+            () => InstallDebug.ShowDialog()),
+            new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
+            { TopMargin = UI.Dp(context, 16) });
     }
 
     /// <summary>โครง field แบบสองชั้น: หัวข้อด้านบน + กล่องแถวที่กดได้ (ใช้ร่วมกันทั้ง select และ action)</summary>

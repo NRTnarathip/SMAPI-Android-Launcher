@@ -15,6 +15,7 @@ using Launcher.Tool;
 using System;
 using System.Collections.Generic;
 using System.Text;
+using System.Threading.Tasks;
 using Xamarin.Essentials;
 using static Android.Provider.DocumentsContract;
 
@@ -39,6 +40,7 @@ public class LauncherActivity : AppCompatActivity
     {
         Instance = this;
         base.OnCreate(savedInstanceState);
+        InstallDebug.Log("app: onCreate");
 
         // เปิดจากไอคอน = session ใหม่ (Home/recents ไม่มาทาง OnCreate). ถ้า process นี้เคยรันเกม
         // ไปแล้วต้อง restart process: SMAPI/Stardew init ซ้ำใน process เดิมไม่ได้ (ItemRegistry duplicate)
@@ -93,10 +95,31 @@ public class LauncherActivity : AppCompatActivity
 
     protected override void OnDestroy()
     {
+        InstallDebug.Log("app: onDestroy");
 #if DEBUG
         UnregisterMcpReceiver();
 #endif
         base.OnDestroy();
+    }
+
+    protected override void OnResume()
+    {
+        base.OnResume();
+        InstallDebug.Log("app: onResume");
+
+        if (FilePickerTool.HasPending is false)
+            return;
+
+        // กลับมาจาก picker แล้วแต่ยังไม่มี onActivityResult = provider/OEM ไม่ส่งผลกลับมา
+        _ = Task.Run(async () =>
+        {
+            await Task.Delay(1500);
+            if (FilePickerTool.HasPending is false)
+                return;
+
+            InstallDebug.Log("pick: resumed while picker still pending — result never delivered");
+            InstallDebug.ShowDialog("Install Debug — picker result not delivered");
+        });
     }
 
     // ผลจาก zip picker ที่ FilePickerTool เปิดเอง

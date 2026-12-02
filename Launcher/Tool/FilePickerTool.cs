@@ -25,6 +25,9 @@ internal static class FilePickerTool
     static TaskCompletionSource<List<string>> _pending;
     static TaskCompletionSource<Android.Net.Uri> _pendingExport;
 
+    /// <summary>picker ถูกเปิดอยู่และยังไม่ได้รับ onActivityResult</summary>
+    internal static bool HasPending => _pending is not null;
+
     static readonly Xamarin.Essentials.FilePickerFileType FileTypeZip = new(
         new Dictionary<Xamarin.Essentials.DevicePlatform, IEnumerable<string>>
         {
