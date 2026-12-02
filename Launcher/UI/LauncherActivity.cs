@@ -178,6 +178,7 @@ public class LauncherActivity : AppCompatActivity
     public const int LogPageId = 3;
     public const int ContactPageId = 4;
     public const int SettingsPageId = 5;
+    public const int SaveManagerId = 6;
 
     /// <summary>ชื่อหน้าปัจจุบัน (ใช้โดย McpDebugReceiver/GetState)</summary>
     public string CurrentPageName { get; private set; } = "home";
@@ -185,6 +186,7 @@ public class LauncherActivity : AppCompatActivity
     private FrameLayout _container = null!;
     private View _homePage = null!;
     private ModManagerPage _modPage = null!;
+    private SaveManagerPage _savePage = null!;
     private LogPage _logPage = null!;
     private ContactPage _contactPage = null!;
     private SettingsPage _settingsPage = null!;
@@ -203,11 +205,13 @@ public class LauncherActivity : AppCompatActivity
 
         _homePage = new HomePage(this);
         _modPage = new ModManagerPage(this);
+        _savePage = new SaveManagerPage(this);
         _logPage = new LogPage(this);
         _contactPage = new ContactPage(this);
         _settingsPage = new SettingsPage(this);
         _container.AddView(_homePage);
         _container.AddView(_modPage);
+        _container.AddView(_savePage);
         _container.AddView(_logPage);
         _container.AddView(_contactPage);
         _container.AddView(_settingsPage);
@@ -223,6 +227,7 @@ public class LauncherActivity : AppCompatActivity
         _nav.SetPadding(0, UI.Dp(this, 4), 0, UI.Dp(this, 4));
         AddNavItem(HomeId, Resource.Drawable.ic_nav_home, "Home");
         AddNavItem(ModManagerId, Resource.Drawable.ic_nav_mods, "Mods");
+        AddNavItem(SaveManagerId, Resource.Drawable.ic_nav_save, "Saves");
         AddNavItem(LogPageId, Resource.Drawable.ic_nav_log, "Log");
         AddNavItem(ContactPageId, Resource.Drawable.ic_nav_network, "Social");
         AddNavItem(SettingsPageId, Resource.Drawable.ic_nav_settings, "Settings");
@@ -342,6 +347,7 @@ public class LauncherActivity : AppCompatActivity
 
         _homePage.Visibility = itemId == HomeId ? ViewStates.Visible : ViewStates.Gone;
         _modPage.Visibility = itemId == ModManagerId ? ViewStates.Visible : ViewStates.Gone;
+        _savePage.Visibility = itemId == SaveManagerId ? ViewStates.Visible : ViewStates.Gone;
         _logPage.Visibility = itemId == LogPageId ? ViewStates.Visible : ViewStates.Gone;
         _contactPage.Visibility = itemId == ContactPageId ? ViewStates.Visible : ViewStates.Gone;
         _settingsPage.Visibility = itemId == SettingsPageId ? ViewStates.Visible : ViewStates.Gone;
@@ -353,9 +359,14 @@ public class LauncherActivity : AppCompatActivity
         if (itemId == ModManagerId)
             _modPage.Refresh();
 
+        // save ถูกเพิ่ม/ลบจากนอกแอปได้ — อ่านใหม่ทุกครั้งที่เข้าแท็บ
+        if (itemId == SaveManagerId)
+            _savePage.Refresh();
+
         CurrentPageName = itemId switch
         {
             ModManagerId => "mods",
+            SaveManagerId => "saves",
             LogPageId => "log",
             ContactPageId => "contact",
             SettingsPageId => "settings",

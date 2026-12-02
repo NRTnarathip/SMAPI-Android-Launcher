@@ -18,7 +18,11 @@ internal static class FilePickerTool
     /// <summary>request code ที่ LauncherActivity.OnActivityResult ส่งกลับมาให้ HandleActivityResult</summary>
     public const int RequestCode = 0x21A6;
 
+    /// <summary>request code ของ ActionCreateDocument (export save)</summary>
+    public const int ExportRequestCode = 0x21A7;
+
     static TaskCompletionSource<List<string>> _pending;
+    static TaskCompletionSource<Android.Net.Uri> _pendingExport;
 
     static readonly Xamarin.Essentials.FilePickerFileType FileTypeZip = new(
         new Dictionary<Xamarin.Essentials.DevicePlatform, IEnumerable<string>>
@@ -60,8 +64,47 @@ internal static class FilePickerTool
         return _pending.Task;
     }
 
+    /// <summary>เลือก archive (.zip/.rar) ได้หลายไฟล์ — ใช้ */* แล้วให้ผู้เรียกตรวจนามสกุลเอง</summary>
+    public static Task<List<string>> PickArchiveFiles()
+    {
+        if (CheckStoragePermission() is false)
+            return Task.FromResult<List<string>>(null);
+
+        var activity = Launcher.UI.LauncherActivity.Instance;
+        _pending = new TaskCompletionSource<List<string>>();
+
+        var intent = new Intent(Intent.ActionOpenDocument);
+        intent.AddCategory(Intent.CategoryOpenable);
+        intent.SetType("*/*");
+        intent.PutExtra(Intent.ExtraAllowMultiple, true);
+        activity.StartActivityForResult(intent, RequestCode);
+        return _pending.Task;
+    }
+
+    /// <summary>ให้ผู้ใช้เลือกปลายทางไฟล์ (SAF) คืน uri หรือ null ถ้ายกเลิก</summary>
+    public static Task<Android.Net.Uri> PickExportFile(string fileName)
+    {
+        var activity = Launcher.UI.LauncherActivity.Instance;
+        _pendingExport = new TaskCompletionSource<Android.Net.Uri>();
+
+        var intent = new Intent(Intent.ActionCreateDocument);
+        intent.AddCategory(Intent.CategoryOpenable);
+        intent.SetType("application/zip");
+        intent.PutExtra(Intent.ExtraTitle, fileName);
+        activity.StartActivityForResult(intent, ExportRequestCode);
+        return _pendingExport.Task;
+    }
+
     internal static void HandleActivityResult(int requestCode, Result resultCode, Intent data)
     {
+        if (requestCode == ExportRequestCode)
+        {
+            var pendingExport = _pendingExport;
+            _pendingExport = null;
+            pendingExport?.SetResult(resultCode == Result.Ok ? data?.Data : null);
+            return;
+        }
+
         if (requestCode != RequestCode || _pending is null)
             return;
 
