@@ -97,7 +97,8 @@ internal sealed class ModManagerPage : LinearLayout
         searchBar.SetPadding(
             UI.Dp(context, 12), 0, UI.Dp(context, 4), 0);
         searchBar.Background = LauncherTheme.CreateSurfaceDrawable(
-            context, LauncherTheme.SurfaceVariantHex, LauncherTheme.ChipRadiusDp);
+            context, LauncherTheme.StatusOkBackgroundHex, LauncherTheme.ChipRadiusDp,
+            LauncherTheme.StatusOkTextHex);
         AddView(searchBar, new LayoutParams(
             ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
         {
@@ -109,7 +110,7 @@ internal sealed class ModManagerPage : LinearLayout
 
         var searchIcon = new ImageView(context);
         searchIcon.SetImageResource(Resource.Drawable.ic_search);
-        searchIcon.SetColorFilter(LauncherTheme.Parse(LauncherTheme.TextSecondaryHex));
+        searchIcon.SetColorFilter(LauncherTheme.Parse(LauncherTheme.AccentHex));
         searchIcon.LayoutParameters = new LinearLayout.LayoutParams(
             UI.Dp(context, 18), UI.Dp(context, 18));
         searchBar.AddView(searchIcon);
@@ -124,7 +125,7 @@ internal sealed class ModManagerPage : LinearLayout
         _searchInput.SetSingleLine(true);
         _searchInput.SetTextSize(ComplexUnitType.Sp, 14);
         _searchInput.SetTextColor(LauncherTheme.Parse(LauncherTheme.TextPrimaryHex));
-        _searchInput.SetHintTextColor(LauncherTheme.Parse(LauncherTheme.TextSecondaryHex));
+        _searchInput.SetHintTextColor(LauncherTheme.Parse(LauncherTheme.AccentHex));
         _searchInput.SetPadding(UI.Dp(context, 10), 0, 0, 0);
         _searchInput.LayoutParameters = new LinearLayout.LayoutParams(
             0, ViewGroup.LayoutParams.WrapContent, 1f);
@@ -279,9 +280,10 @@ internal sealed class ModManagerPage : LinearLayout
     {
         var button = new ImageButton(context);
         button.SetImageResource(Android.Resource.Drawable.IcInputAdd);
-        button.SetColorFilter(LauncherTheme.Parse(LauncherTheme.HeaderTextHex));
+        button.SetColorFilter(LauncherTheme.Parse(LauncherTheme.AccentHex));
         button.Background = UI.CreateRippleDrawable(
-            context, LauncherTheme.HeaderPillHex, 20);
+            context, LauncherTheme.StatusOkBackgroundHex, 20,
+            LauncherTheme.StatusOkTextHex);
         button.ContentDescription = "Install mod";
         button.SetPadding(
             UI.Dp(context, 10), UI.Dp(context, 10),
