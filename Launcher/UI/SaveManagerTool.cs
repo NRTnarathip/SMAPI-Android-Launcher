@@ -7,6 +7,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Xml.Linq;
 
@@ -55,6 +56,7 @@ internal static class SaveManagerTool
         {
             var root = XDocument.Load(Path.Combine(save.DirectoryPath, SaveGameInfoFileName)).Root;
             save.FarmName = ((string)root?.Element("farmName"))?.Trim() ?? "";
+            save.FarmType = ReadFarmType(save);
 
             if (long.TryParse((string)root?.Element("money"), out var money))
             {
@@ -62,9 +64,9 @@ internal static class SaveManagerTool
                 save.HasMoney = true;
             }
 
-            if (long.TryParse((string)root?.Element("saveTime"), out var playTime))
+            if (long.TryParse((string)root?.Element("millisecondsPlayed"), out var playTime))
             {
-                save.PlayTimeSeconds = playTime;
+                save.PlayTimeMilliseconds = playTime;
                 save.HasPlayTime = true;
             }
 
@@ -254,6 +256,53 @@ internal static class SaveManagerTool
             throw new InvalidDataException("Invalid save name");
 
         return name;
+    }
+
+    /// <summary>farm type อยู่ใน whichFarm ของไฟล์ save (ใกล้ท้ายไฟล์: 1.5 เป็น int, 1.6 เป็นชื่อ farm)</summary>
+    static int ReadFarmType(SaveGameInfo save)
+    {
+        try
+        {
+            var files = Directory.GetFiles(save.DirectoryPath);
+            var saveFilePath = files.FirstOrDefault(f => Path.GetFileName(f) == save.Name)
+                ?? files.FirstOrDefault(f => Path.HasExtension(f) is false
+                    && Path.GetFileName(f) != EmergencySaveFileName);
+            if (saveFilePath is null)
+                return -1;
+
+            const int TailBytes = 256 * 1024;
+            using var stream = File.OpenRead(saveFilePath);
+            if (stream.Length > TailBytes)
+                stream.Seek(-TailBytes, SeekOrigin.End);
+
+            using var reader = new StreamReader(stream, Encoding.UTF8);
+            var match = Regex.Match(reader.ReadToEnd(), "<whichFarm>([^<]+)</whichFarm>");
+            return match.Success ? ParseFarmType(match.Groups[1].Value.Trim()) : -1;
+        }
+        catch (Exception)
+        {
+            return -1;
+        }
+    }
+
+    static int ParseFarmType(string value)
+    {
+        // 1.5 เก็บเป็นตัวเลข (0=Standard .. 6=Beach); 7+ = custom farm
+        if (int.TryParse(value, out var numeric))
+            return numeric < 0 ? -1 : Math.Min(numeric, 7);
+
+        // 1.6 เก็บเป็นชื่อ; index 7 = Meadowlands/custom farm icon
+        return value switch
+        {
+            "Standard" => 0,
+            "Riverland" => 1,
+            "Forest" => 2,
+            "Hilltop" => 3,
+            "Wilderness" => 4,
+            "FourCorners" => 5,
+            "Beach" => 6,
+            _ => 7,
+        };
     }
 
     static string BuildSummary(List<string> imported, List<string> failures)

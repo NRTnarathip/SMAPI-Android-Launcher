@@ -21,7 +21,10 @@ internal sealed class SaveGameInfo
     public bool HasMoney;
     public long Money;
 
-    /// <summary>saveTime ใน SaveGameInfo เป็นวินาที</summary>
+    /// <summary>millisecondsPlayed ใน SaveGameInfo เป็นมิลลิวินาที</summary>
     public bool HasPlayTime;
-    public long PlayTimeSeconds;
+    public long PlayTimeMilliseconds;
+
+    /// <summary>farm type จาก whichFarm ในไฟล์ save; -1 = ไม่รู้จัก/อ่านไม่ได้</summary>
+    public int FarmType = -1;
 }
