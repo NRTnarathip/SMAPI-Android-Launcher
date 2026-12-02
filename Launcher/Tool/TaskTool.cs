@@ -1,4 +1,5 @@
 using Android.App;
+using Launcher.Tool;
 using Launcher.UI;
 using System;
 using System.Threading.Tasks;
@@ -20,6 +21,8 @@ internal static class TaskTool
         if (IsBusy)
         {
             Console.WriteLine("Warn!!, current task is still running, please wait");
+            InstallDebug.Log("task: busy, request dropped");
+            ToastNotifyTool.Notify("Please wait, another task is still running");
             return;
         }
 
@@ -27,7 +30,19 @@ internal static class TaskTool
         _failed = false;
         LastTask = Task.Run(async () =>
         {
-            ShowBusyDialog();
+            try
+            {
+                ShowBusyDialog();
+            }
+            catch (Exception ex)
+            {
+                // dialog โผล่ไม่ได้ (activity ถูกทำลาย) — อย่าปล่อยให้งานหายเงียบ ๆ
+                Console.WriteLine("busy dialog failed: " + ex);
+                InstallDebug.Log("task: busy dialog failed: " + ex.Message);
+                Fail(ex.Message);
+                return;
+            }
+
             try
             {
                 await func();
@@ -35,6 +50,7 @@ internal static class TaskTool
             catch (Exception ex)
             {
                 Console.WriteLine("task failed: " + ex);
+                InstallDebug.Log("task: failed: " + ex.GetType().Name + ": " + ex.Message);
                 Fail(ex.Message);
             }
 

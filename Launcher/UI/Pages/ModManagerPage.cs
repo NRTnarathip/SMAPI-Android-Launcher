@@ -8,6 +8,7 @@ using Android.Views;
 using Android.Widget;
 using AndroidX.RecyclerView.Widget;
 using Google.Android.Material.Dialog;
+using Launcher.Tool;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -293,6 +294,12 @@ internal sealed class ModManagerPage : LinearLayout
         button.LayoutParameters = new LinearLayout.LayoutParams(size, size)
         { RightMargin = UI.Dp(context, 8) };
         button.Click += InstallButton_Click;
+        // กดค้าง = ดู install debug log (ไว้ให้ผู้ใช้ส่ง log ตอนติดตั้งไม่ทำงาน)
+        button.LongClick += (s, e) =>
+        {
+            InstallDebug.ShowDialog();
+            e.Handled = true;
+        };
         return button;
     }
 

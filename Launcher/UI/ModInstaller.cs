@@ -84,10 +84,20 @@ internal static class ModInstaller
     }
     public static async void OnClickInstallMod(Action OnInstalledCallback = null)
     {
+        InstallDebug.Log("install: tap");
         try
         {
             var files = await FilePickerTool.PickZipFiles();
-            if (files is null || files.Count == 0)
+            InstallDebug.Log($"install: picker returned {(files is null ? "null" : files.Count + " file(s)")}");
+
+            if (files is null)
+            {
+                // null = permission/provider/copy error (ยกเลิกจะได้ list ว่าง)
+                InstallDebug.ShowDialog("Install Debug — no file received");
+                return;
+            }
+
+            if (files.Count == 0)
                 return;
 
             TaskTool.Run(LauncherActivity.Instance, () =>
@@ -98,6 +108,7 @@ internal static class ModInstaller
         }
         catch (Exception ex)
         {
+            InstallDebug.Log("install: failed: " + ex);
             ErrorDialogTool.Show(ex);
         }
     }
@@ -105,6 +116,7 @@ internal static class ModInstaller
     /// <summary>ติดตั้งหลายไฟล์แบบต่อเนื่อง: progress popup + สรุปผลท้ายงาน (ไฟล์เสียไม่หยุดทั้งชุด)</summary>
     static void InstallModZips(List<string> files, Action onInstalledCallback)
     {
+        InstallDebug.Log($"install: starting {files.Count} file(s)");
         TaskTool.SetTitle("Installing Mods");
         var results = new List<ModInstallResult>();
         var failures = new List<string>();
@@ -113,16 +125,19 @@ internal static class ModInstaller
         {
             var file = files[i];
             var fileName = Path.GetFileName(file);
+            InstallDebug.Log($"install: [{i + 1}/{files.Count}] {fileName}");
             TaskTool.NewLine($"[{i + 1}/{files.Count}] {fileName}");
             TaskTool.SetProgress(i * 100 / files.Count);
 
             try
             {
                 results.Add(InstallModZip(file));
+                InstallDebug.Log($"install: installed {fileName}");
             }
             catch (Exception ex)
             {
                 failures.Add($"{fileName}: {ex.Message}");
+                InstallDebug.Log($"install: failed {fileName}: {ex.GetType().Name}: {ex.Message}");
                 TaskTool.NewLine("Failed: " + ex.Message);
             }
             finally
@@ -134,6 +149,9 @@ internal static class ModInstaller
 
         TaskTool.SetProgress(100);
         TaskTool.NewLine($"Done: {results.Count} installed, {failures.Count} failed");
+        InstallDebug.Log($"install: done, {results.Count} installed, {failures.Count} failed");
+        foreach (var failure in failures)
+            InstallDebug.Log("install: " + failure);
 
         // ปิด progress ก่อนแล้วค่อยสรุปผล ไม่ให้ dialog ซ้อนกัน
         TaskTool.CloseBusyDialog();

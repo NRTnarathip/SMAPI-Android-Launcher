@@ -6,6 +6,7 @@ using Android.OS;
 using Android.Provider;
 using AndroidX.Core.App;
 using AndroidX.Core.Content;
+using Launcher.Tool;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -51,33 +52,62 @@ internal static class FilePickerTool
     public static Task<List<string>> PickZipFiles(string title = null)
     {
         if (CheckStoragePermission() is false)
+        {
+            InstallDebug.Log("pick: storage permission not granted");
             return Task.FromResult<List<string>>(null);
+        }
 
-        var activity = Launcher.UI.LauncherActivity.Instance;
-        _pending = new TaskCompletionSource<List<string>>();
-
-        var intent = new Intent(Intent.ActionOpenDocument);
-        intent.AddCategory(Intent.CategoryOpenable);
-        intent.SetType("application/zip");
-        intent.PutExtra(Intent.ExtraAllowMultiple, true);
-        activity.StartActivityForResult(intent, RequestCode);
-        return _pending.Task;
+        return StartMultiPick("application/zip");
     }
 
     /// <summary>เลือก archive (.zip/.rar) ได้หลายไฟล์ — ใช้ */* แล้วให้ผู้เรียกตรวจนามสกุลเอง</summary>
     public static Task<List<string>> PickArchiveFiles()
     {
         if (CheckStoragePermission() is false)
+        {
+            InstallDebug.Log("pick: storage permission not granted");
             return Task.FromResult<List<string>>(null);
+        }
 
+        return StartMultiPick("*/*");
+    }
+
+    static Task<List<string>> StartMultiPick(string mimeType)
+    {
         var activity = Launcher.UI.LauncherActivity.Instance;
+        if (activity is null)
+        {
+            InstallDebug.Log("pick: LauncherActivity.Instance is null");
+            return Task.FromResult<List<string>>(null);
+        }
+
+        // ผลรอบก่อนไม่เคยกลับมา (activity/provider หาย) — ปล่อย task เก่าให้จบ ไม่งั้นค้างตลอด
+        if (_pending is not null)
+        {
+            InstallDebug.Log("pick: previous picker still pending, aborting it");
+            var stale = _pending;
+            _pending = null;
+            stale.TrySetResult(null);
+        }
+
+        InstallDebug.Log($"pick: start picker ({mimeType})");
         _pending = new TaskCompletionSource<List<string>>();
 
         var intent = new Intent(Intent.ActionOpenDocument);
         intent.AddCategory(Intent.CategoryOpenable);
-        intent.SetType("*/*");
+        intent.SetType(mimeType);
         intent.PutExtra(Intent.ExtraAllowMultiple, true);
-        activity.StartActivityForResult(intent, RequestCode);
+        try
+        {
+            activity.StartActivityForResult(intent, RequestCode);
+        }
+        catch (Exception ex)
+        {
+            InstallDebug.Log("pick: StartActivityForResult failed: " + ex.Message);
+            _pending = null;
+            throw;
+        }
+
         return _pending.Task;
     }
 
@@ -101,18 +131,31 @@ internal static class FilePickerTool
         {
             var pendingExport = _pendingExport;
             _pendingExport = null;
+            if (pendingExport is null)
+                InstallDebug.Log("pick: export result arrived but no pending export");
             pendingExport?.SetResult(resultCode == Result.Ok ? data?.Data : null);
             return;
         }
 
-        if (requestCode != RequestCode || _pending is null)
+        if (requestCode != RequestCode)
             return;
 
         var pending = _pending;
         _pending = null;
+        InstallDebug.Log(
+            $"pick: result code={resultCode} pending={(pending is null ? "MISSING" : "ok")} " +
+            $"uri={data?.Data} clip={data?.ClipData?.ItemCount ?? 0} type={data?.Type}");
+
+        if (pending is null)
+        {
+            // activity/process ถูกสร้างใหม่ระหว่างเปิด picker → ไม่มีใครรอผลแล้ว
+            InstallDebug.ShowDialog("Install Debug — picker result lost");
+            return;
+        }
 
         if (resultCode != Result.Ok || data is null)
         {
+            InstallDebug.Log("pick: cancelled");
             pending.SetResult([]);
             return;
         }
@@ -121,30 +164,43 @@ internal static class FilePickerTool
         var context = Launcher.UI.LauncherActivity.Instance;
         _ = Task.Run(() =>
         {
-            var files = new List<string>();
-            try
+            var uris = new List<Android.Net.Uri>();
+            if (data.Data is not null)
+                uris.Add(data.Data);
+            var clip = data.ClipData;
+            if (clip is not null)
             {
-                var single = data.Data;
-                if (single is not null)
-                    files.Add(CopyToCache(context, single));
-
-                var clip = data.ClipData;
-                if (clip is not null)
+                for (int i = 0; i < clip.ItemCount; i++)
                 {
-                    for (int i = 0; i < clip.ItemCount; i++)
-                    {
-                        var uri = clip.GetItemAt(i)?.Uri;
-                        if (uri is not null && uri != single)
-                            files.Add(CopyToCache(context, uri));
-                    }
+                    var uri = clip.GetItemAt(i)?.Uri;
+                    if (uri is not null && uri != data.Data)
+                        uris.Add(uri);
                 }
             }
-            catch (Exception ex)
+
+            InstallDebug.Log($"pick: copying {uris.Count} uri(s)");
+            if (uris.Count == 0)
+                InstallDebug.Log("pick: RESULT_OK but intent has no uri");
+
+            var files = new List<string>();
+            var failed = 0;
+            foreach (var uri in uris)
             {
-                ErrorDialogTool.Show(ex);
+                try
+                {
+                    var path = CopyToCache(context, uri);
+                    files.Add(path);
+                    InstallDebug.Log("pick: copied " + Path.GetFileName(path));
+                }
+                catch (Exception ex)
+                {
+                    failed++;
+                    InstallDebug.Log($"pick: copy failed {uri}: {ex.GetType().Name}: {ex.Message}");
+                }
             }
 
-            pending.SetResult(files);
+            // 0 ไฟล์คือผู้ใช้กดยกเลิก แต่ถ้ามี uri แล้วคัดลอกไม่สำเร็จ = ปัญหาจริง ต้องโชว์ log
+            pending.SetResult(uris.Count == 0 || failed == 0 ? files : null);
         });
     }
 
