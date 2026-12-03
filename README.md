@@ -6,7 +6,6 @@
 
 **Stardew Valley + SMAPI, running natively on Android — no PC required.**
 
-[![Version](https://img.shields.io/badge/version-2.0.0-2ea44f?style=flat-square)](https://github.com/NRTnarathip/SMAPI-Android-Launcher/releases)
 [![Platform](https://img.shields.io/badge/Android-9%2B%20%C2%B7%20arm64-3ddc84?style=flat-square&logo=android&logoColor=white)](https://github.com/NRTnarathip/SMAPI-Android-Launcher/wiki/How-To-Install-SMAPI)
 [![.NET](https://img.shields.io/badge/.NET-9-512bd4?style=flat-square&logo=dotnet&logoColor=white)](https://dotnet.microsoft.com)
 [![License](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](LICENSE)
