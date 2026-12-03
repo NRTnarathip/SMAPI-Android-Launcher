@@ -250,10 +250,10 @@ public class LauncherActivity : AppCompatActivity
         _nav.SetPadding(0, UI.Dp(this, 4), 0, UI.Dp(this, 4));
         AddNavItem(HomeId, Resource.Drawable.ic_nav_home, "Home");
         AddNavItem(ModManagerId, Resource.Drawable.ic_nav_mods, "Mods");
-        AddNavItem(SaveManagerId, Resource.Drawable.ic_nav_save, "Saves");
         AddNavItem(LogPageId, Resource.Drawable.ic_nav_log, "Log");
+        AddNavItem(SaveManagerId, Resource.Drawable.ic_nav_save, "Saves");
         // Social tab ปิดชั่วคราว
-        // AddNavItem(ContactPageId, Resource.Drawable.ic_nav_network, "Social");
+        AddNavItem(ContactPageId, Resource.Drawable.ic_nav_network, "Social");
         AddNavItem(SettingsPageId, Resource.Drawable.ic_nav_settings, "Settings");
 
         // เส้นคั่นบาง ๆ ระหว่าง content กับ bottom nav
