@@ -159,15 +159,31 @@ A Dev APK runs the game normally: *Play Game* clones the game files, applies the
 launches SMAPI exactly like a Release build. `DEBUG` only adds the debug-only adb command bridge
 (`McpDebugReceiver`), so gameplay can be tested on a Dev build without a separate Release install.
 
-### Dev build speed
+### Assembly store settings (do not change)
 
-The Dev config sets `AndroidEnableAssemblyCompression=False` in the csproj: the assembly-store blob is
-then deflated once by APK packaging instead of being compressed internally first. The APK size is
-unchanged (~36 MB) and the store reader (`Xamarin.Android.AssemblyStore`, also used for the app's own
-APK) supports both compressed and uncompressed stores.
+Keep both of these at the SDK defaults (`True`). Never set either to `False`:
 
-Measured on this machine: full Dev build ~51 s, incremental Dev build after editing one file ~17 s
-(was ~22 s before this setting).
+| Property | Required | SDK default |
+|----------|----------|-------------|
+| `AndroidUseAssemblyStore` | `True` | `True` |
+| `AndroidEnableAssemblyCompression` | `True` | `True` |
+
+Why:
+
+- **`AndroidEnableAssemblyCompression=False` crashes the app at startup.** The custom
+  `libmonosgen-2.0.so` (unrestricted-reflection build, see step 2) cannot read an uncompressed
+  assembly store. The APK still builds, but launching it aborts in `mono_runtime_class_init_full`
+  with `FileNotFoundException: System.Private.CoreLib`. A quick tell: the
+  `libassemblies.*.blob.so` contains zero `XALZ` entries instead of one per assembly.
+- **`AndroidUseAssemblyStore=False` breaks every mod.** The launcher's own assemblies are then
+  packed as `lib/{abi}/lib_<name>.dll.so` instead of one `libassemblies.*.blob.so`.
+  `GameAssemblyManager.VerifyAssemblies` only reads the assembly store, so the BCL, MonoGame and
+  Mono.Cecil DLLs are never refreshed in `Stardew Assemblies`. SMAPI's Cecil resolver then can't
+  resolve mod references and logs `Broken code in <file>.dll: reference to ... (no such method)`
+  for Content Patcher and most other mods.
+
+A compressed store makes APK packaging a few seconds slower than an uncompressed one; accept that.
+`EmbedAssembliesIntoApk=True` in the Dev config is fine and stays.
 
 ### Build output
 
@@ -349,3 +365,14 @@ This is non-fatal with `IgnoreExitCode="true"`. The tool restore is for developm
 ### `ArgumentOutOfRangeException` during assembly cloning
 
 The v2 assembly store format reads data in a different order than v1 (hash index before local entries). Ensure the `AssemblyStoreReader` uses the correct read order for v2.
+
+### App aborts on launch: `mono_runtime_class_init_full` / `FileNotFoundException: System.Private.CoreLib`
+
+The APK was built with `AndroidEnableAssemblyCompression=False`. Keep both assembly-store properties
+at their SDK default `True` (see "Assembly store settings" above).
+
+### Mods load but log `Broken code in ... (no such method)`
+
+The APK was built with `AndroidUseAssemblyStore=False`, so the launcher's DLLs were never extracted
+into `Stardew Assemblies` and SMAPI can't resolve BCL references. Rebuild with the default `True` and
+launch once so `GameCloner` re-extracts the assemblies (it re-runs when the launcher build code changes).

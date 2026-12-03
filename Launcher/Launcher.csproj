@@ -26,10 +26,9 @@
 
 		<StartupHookSupport>true</StartupHookSupport>
 
-		<!-- store ปิดทั้ง Dev และ Release: custom libmonosgen abort (mono_runtime_class_init_full) ตอน start
-		     เมื่อชุด assembly เปลี่ยน เช่นเพิ่ม SharpCompress — default ของ SDK คือเปิด -->
-		<AndroidUseAssemblyStore>False</AndroidUseAssemblyStore>
-
+		<!-- ต้องเป็น True เท่านั้น (SDK default = True): False ทำให้ launcher dll ไม่ถูก extract ลง
+		     "Stardew Assemblies" แล้ว SMAPI หา BCL ไม่เจอ — mod ขึ้น "Broken code ... (no such method)" -->
+		<AndroidUseAssemblyStore>True</AndroidUseAssemblyStore>
 	</PropertyGroup>
 	<PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|AnyCPU'">
 		<AndroidPackageFormat>apk</AndroidPackageFormat>
@@ -48,8 +47,6 @@
 		<DefineConstants>$(DefineConstants);DEBUG</DefineConstants>
 		<AndroidPackageFormat>apk</AndroidPackageFormat>
 		<EmbedAssembliesIntoApk>True</EmbedAssembliesIntoApk>
-		<!-- ปิด compression: ตอนแพ็ก APK zip deflate ตรง ๆ เร็วขึ้น ~4s (APK size เท่าเดิม) -->
-		<AndroidEnableAssemblyCompression>False</AndroidEnableAssemblyCompression>
 		<PublishTrimmed>False</PublishTrimmed>
 		<AndroidLinkMode>None</AndroidLinkMode>
 		<RunAOTCompilation>False</RunAOTCompilation>

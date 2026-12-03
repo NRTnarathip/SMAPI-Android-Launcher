@@ -49,7 +49,10 @@ dotnet build Launcher/Launcher.csproj -c "Dev" `
 
 - ผลลัพธ์: `Launcher/bin/Dev/net9.0-android/abc.smapi.gameloader-Signed.apk` (~36 MB)
 - เวลาที่วัดได้บนเครื่องนี้: full build ~51 s, build หลังแก้ไฟล์ 1 ไฟล์ ~17 s
-  (Dev ตั้ง `AndroidEnableAssemblyCompression=False` เพื่อลดเวลาซิป APK — APK size เท่าเดิม อย่าเปิดกลับ)
+- **ห้ามปิด `AndroidUseAssemblyStore` หรือ `AndroidEnableAssemblyCompression`** — ต้องเป็น default
+  `True` ทั้งคู่. ปิด store = launcher dll ไม่ถูก extract ลง `Stardew Assemblies` แล้วทุก mod ขึ้น
+  "Broken code ... (no such method)"; ปิด compression = เกม abort ตอน start
+  (`FileNotFoundException: System.Private.CoreLib`). รายละเอียดใน `docs/building.md`
 - รองรับ **arm64 เท่านั้น** (ตรงกับข้อจำกัดของโปรเจกต์) — เครื่องทดสอบต้องเป็น arm64
 - **Dev build รันเกมได้จริง** เหมือน Release (clone + Harmony patch + SMAPI ครบ) — `DEBUG`
   ใช้แค่เปิด adb command bridge (`McpDebugReceiver`) ไม่มีการบล็อกการเข้าเกม
