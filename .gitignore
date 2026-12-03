@@ -379,3 +379,4 @@ FodyWeavers.xsd
 
 # Named release APKs produced by build-release.cmd (binaries, not source)
 /Artifacts/
+/research/power-profile
