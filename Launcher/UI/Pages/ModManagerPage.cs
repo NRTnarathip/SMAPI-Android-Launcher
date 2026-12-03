@@ -42,7 +42,7 @@ internal sealed class ModManagerPage : LinearLayout
     private readonly TextView _emptyText;
     private readonly TextView _emptyHint;
     private readonly TextView _sortButton;
-    private readonly ImageButton _installButton;
+    private readonly TextView _installButton;
     private readonly RecyclerView _list;
     private readonly RecyclerScrollBar _scrollBar;
     private readonly PagerBar _pager;
@@ -98,8 +98,7 @@ internal sealed class ModManagerPage : LinearLayout
         searchBar.SetPadding(
             UI.Dp(context, 12), 0, UI.Dp(context, 4), 0);
         searchBar.Background = LauncherTheme.CreateSurfaceDrawable(
-            context, LauncherTheme.StatusOkBackgroundHex, LauncherTheme.ChipRadiusDp,
-            LauncherTheme.StatusOkTextHex);
+            context, LauncherTheme.SurfaceVariantHex, LauncherTheme.ChipRadiusDp);
         AddView(searchBar, new LayoutParams(
             ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
         {
@@ -111,7 +110,7 @@ internal sealed class ModManagerPage : LinearLayout
 
         var searchIcon = new ImageView(context);
         searchIcon.SetImageResource(Resource.Drawable.ic_search);
-        searchIcon.SetColorFilter(LauncherTheme.Parse(LauncherTheme.AccentHex));
+        searchIcon.SetColorFilter(LauncherTheme.Parse(LauncherTheme.TextSecondaryHex));
         searchIcon.LayoutParameters = new LinearLayout.LayoutParams(
             UI.Dp(context, 18), UI.Dp(context, 18));
         searchBar.AddView(searchIcon);
@@ -126,7 +125,7 @@ internal sealed class ModManagerPage : LinearLayout
         _searchInput.SetSingleLine(true);
         _searchInput.SetTextSize(ComplexUnitType.Sp, 14);
         _searchInput.SetTextColor(LauncherTheme.Parse(LauncherTheme.TextPrimaryHex));
-        _searchInput.SetHintTextColor(LauncherTheme.Parse(LauncherTheme.AccentHex));
+        _searchInput.SetHintTextColor(LauncherTheme.Parse(LauncherTheme.TextSecondaryHex));
         _searchInput.SetPadding(UI.Dp(context, 10), 0, 0, 0);
         _searchInput.LayoutParameters = new LinearLayout.LayoutParams(
             0, ViewGroup.LayoutParams.WrapContent, 1f);
@@ -277,21 +276,28 @@ internal sealed class ModManagerPage : LinearLayout
         _list.PostDelayed(() => BlinkStep(position, step + 1), 166);
     }
 
-    private ImageButton CreateInstallButton(Context context)
+    private TextView CreateInstallButton(Context context)
     {
-        var button = new ImageButton(context);
-        button.SetImageResource(Android.Resource.Drawable.IcInputAdd);
-        button.SetColorFilter(LauncherTheme.Parse(LauncherTheme.AccentHex));
+        var button = new TextView(context)
+        {
+            Text = "+ Add",
+            Gravity = GravityFlags.Center,
+            Clickable = true,
+            Focusable = true
+        };
+        button.SetTextSize(ComplexUnitType.Sp, 12);
+        button.SetTextColor(LauncherTheme.Parse(LauncherTheme.AccentHex));
+        button.SetTypeface(LauncherTheme.TitleTypeface, TypefaceStyle.Normal);
+        button.SetPadding(
+            UI.Dp(context, 12), UI.Dp(context, 9),
+            UI.Dp(context, 12), UI.Dp(context, 9));
         button.Background = UI.CreateRippleDrawable(
-            context, LauncherTheme.StatusOkBackgroundHex, 20,
+            context, LauncherTheme.StatusOkBackgroundHex, LauncherTheme.ChipRadiusDp,
             LauncherTheme.StatusOkTextHex);
         button.ContentDescription = "Install mod";
-        button.SetPadding(
-            UI.Dp(context, 10), UI.Dp(context, 10),
-            UI.Dp(context, 10), UI.Dp(context, 10));
-
-        int size = UI.Dp(context, 40);
-        button.LayoutParameters = new LinearLayout.LayoutParams(size, size)
+        button.LayoutParameters = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WrapContent,
+            ViewGroup.LayoutParams.WrapContent)
         { RightMargin = UI.Dp(context, 8) };
         button.Click += InstallButton_Click;
         // กดค้าง = ดู install debug log (ไว้ให้ผู้ใช้ส่ง log ตอนติดตั้งไม่ทำงาน)
