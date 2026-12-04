@@ -43,6 +43,18 @@ internal static class FileTool
         MakeSureDirectory(dir);
     }
 
+    /// <summary>คัดลอกทับไฟล์เดิม โดยไม่ลบไฟล์ที่ไม่ได้อยู่ใน source (เช่น config ของ mod)</summary>
+    internal static void CopyDirectory(string sourceDir, string targetDir)
+    {
+        MakeSureDirectory(targetDir);
+
+        foreach (var file in Directory.GetFiles(sourceDir))
+            File.Copy(file, Path.Combine(targetDir, Path.GetFileName(file)), true);
+
+        foreach (var dir in Directory.GetDirectories(sourceDir))
+            CopyDirectory(dir, Path.Combine(targetDir, Path.GetFileName(dir)));
+    }
+
     internal static void Delete(string filePath)
     {
         if (File.Exists(filePath))

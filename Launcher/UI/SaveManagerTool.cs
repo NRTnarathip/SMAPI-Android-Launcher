@@ -178,7 +178,7 @@ internal static class SaveManagerTool
                     name = archiveName;
 
                 name = SanitizeName(name);
-                CopyDirectory(saveDir, Path.Combine(savesRoot, name));
+                FileTool.CopyDirectory(saveDir, Path.Combine(savesRoot, name));
                 imported.Add(name);
             }
 
@@ -207,17 +207,6 @@ internal static class SaveManagerTool
     /// <summary>zip ใช้ BCL ได้ แต่ rar ต้อง SharpCompress — helper ร่วมอยู่ใน FileTool</summary>
     static void ExtractArchive(string archivePath, string staging) =>
         FileTool.ExtractArchiveTo(archivePath, staging);
-
-    static void CopyDirectory(string sourceDir, string targetDir)
-    {
-        FileTool.MakeSureDirectory(targetDir);
-
-        foreach (var file in Directory.GetFiles(sourceDir))
-            File.Copy(file, Path.Combine(targetDir, Path.GetFileName(file)), true);
-
-        foreach (var dir in Directory.GetDirectories(sourceDir))
-            CopyDirectory(dir, Path.Combine(targetDir, Path.GetFileName(dir)));
-    }
 
     static string SanitizeName(string name)
     {
