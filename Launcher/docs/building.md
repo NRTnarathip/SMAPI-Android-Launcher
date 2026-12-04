@@ -50,15 +50,17 @@ A pre-built custom `libmonosgen-2.0.so` is included in the repo at `SharedLibs/n
 
 ```bash
 # Backup the stock runtime
-cp ~/.dotnet/packs/Microsoft.NETCore.App.Runtime.Mono.android-arm64/<runtime-pack-version>/runtimes/android-arm64/native/libmonosgen-2.0.so \
-   ~/.dotnet/packs/Microsoft.NETCore.App.Runtime.Mono.android-arm64/<runtime-pack-version>/runtimes/android-arm64/native/libmonosgen-2.0.so.stock.bak
+cp ~/.dotnet/packs/Microsoft.NETCore.App.Runtime.Mono.android-arm64/9.0.14/runtimes/android-arm64/native/libmonosgen-2.0.so \
+   ~/.dotnet/packs/Microsoft.NETCore.App.Runtime.Mono.android-arm64/9.0.14/runtimes/android-arm64/native/libmonosgen-2.0.so.stock.bak
 
 # Copy the custom runtime from the repo
 cp SharedLibs/native/arm64-v8a/libmonosgen-2.0.so \
-   ~/.dotnet/packs/Microsoft.NETCore.App.Runtime.Mono.android-arm64/<runtime-pack-version>/runtimes/android-arm64/native/libmonosgen-2.0.so
+   ~/.dotnet/packs/Microsoft.NETCore.App.Runtime.Mono.android-arm64/9.0.14/runtimes/android-arm64/native/libmonosgen-2.0.so
 ```
 
-Replace `<runtime-pack-version>` with your installed runtime pack version. Find it with:
+The runtime pack version **must be `9.0.14`**. The custom `libmonosgen-2.0.so` in `SharedLibs/` is
+built for that exact runtime; replacing the native library of any other pack version (9.0.x or 10.x)
+crashes the game at startup. Check what is installed with:
 
 ```bash
 ls ~/.dotnet/packs/Microsoft.NETCore.App.Runtime.Mono.android-arm64/
@@ -67,7 +69,7 @@ ls ~/.dotnet/packs/Microsoft.NETCore.App.Runtime.Mono.android-arm64/
 ### Windows equivalent path
 
 ```
-%LOCALAPPDATA%\Microsoft\dotnet\packs\Microsoft.NETCore.App.Runtime.Mono.android-arm64\<runtime-pack-version>\runtimes\android-arm64\native\libmonosgen-2.0.so
+%LOCALAPPDATA%\Microsoft\dotnet\packs\Microsoft.NETCore.App.Runtime.Mono.android-arm64\9.0.14\runtimes\android-arm64\native\libmonosgen-2.0.so
 ```
 
 `dotnet-install.ps1` installs under `%LOCALAPPDATA%\Microsoft\dotnet`. If you used the official
@@ -254,7 +256,7 @@ The game builds this loader targets are built against .NET 9. The loader must al
 The stock .NET 9 Mono runtime makes `System.Reflection.Emit.LocalBuilder` abstract and restricts reflection access to private members. A custom-built `libmonosgen-2.0.so` with these restrictions removed is required. This file replaces the stock version in the SDK pack at:
 
 ```
-~/.dotnet/packs/Microsoft.NETCore.App.Runtime.Mono.android-arm64/<runtime-pack-version>/runtimes/android-arm64/native/libmonosgen-2.0.so
+~/.dotnet/packs/Microsoft.NETCore.App.Runtime.Mono.android-arm64/9.0.14/runtimes/android-arm64/native/libmonosgen-2.0.so
 ```
 
 ### Harmony/MonoMod .NET 9 Update
@@ -388,6 +390,13 @@ The v2 assembly store format reads data in a different order than v1 (hash index
 
 The APK was built with `AndroidEnableAssemblyCompression=False`. Keep both assembly-store properties
 at their SDK default `True` (see "Assembly store settings" above).
+
+### Game crashes at startup after a .NET SDK update
+
+The custom `libmonosgen-2.0.so` was copied into the wrong runtime pack. It must go into
+`Microsoft.NETCore.App.Runtime.Mono.android-arm64/9.0.14` only — an SDK update that installs a newer
+9.0.x or 10.x pack means the custom native library is no longer the one being packaged. Restore
+`9.0.14` (see step 2) or rebuild the custom runtime for the new pack.
 
 ### Mods load but log `Broken code in ... (no such method)`
 
