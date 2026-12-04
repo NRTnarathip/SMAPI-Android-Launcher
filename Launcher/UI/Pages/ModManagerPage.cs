@@ -616,9 +616,9 @@ internal sealed class ModManagerPage : LinearLayout
         new AnchoredMenu(_context)
             .AddItem(Resource.Drawable.ic_folder, "Open Folder", null, () => OpenModFolder(mod))
             .AddItem(Resource.Drawable.ic_code, "Edit manifest.json", null,
-                () => (_context as LauncherActivity)?.ShowConfigFile(mod.ManifestPath))
-            .AddItem(Resource.Drawable.ic_config, "Mod Config", null,
-                () => (_context as LauncherActivity)?.ShowModConfig(mod))
+                () => (_context as LauncherActivity)?.ShowJsonFileEditor(mod.ManifestPath))
+            .AddItem(Resource.Drawable.ic_config, "Edit JSON Files", null,
+                () => (_context as LauncherActivity)?.ShowModJsonEditor(mod))
             .AddDivider()
             .AddItem(Resource.Drawable.ic_delete, "Delete",
                 LauncherTheme.StatusErrorTextHex, () => OnClickDeleteMod(mod))

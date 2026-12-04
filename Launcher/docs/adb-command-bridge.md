@@ -147,7 +147,7 @@ Rules of thumb:
 
 - `Launcher/Tool/McpDebugReceiver.cs` — receiver + command dictionary.
 - `Launcher/Launcher/LauncherActivity.cs` — `RegisterMcpReceiver()` / `UnregisterMcpReceiver()`,
-  `NavigateTo(int)`, `ShowModConfig(ModInfo)`, `ShowConfigFile(string)` and `CurrentPageName`.
-- `Launcher/Launcher/Pages/ModConfigPage.cs` — config editor page (`OpenFile(path)` opens the
+  `NavigateTo(int)`, `ShowModJsonEditor(ModInfo)`, `ShowJsonFileEditor(string)` and `CurrentPageName`.
+- `Launcher/Launcher/Pages/ModJsonEditorPage.cs` — config editor page (`OpenFile(path)` opens the
   editor directly, bypassing the JSON file list).
 - `building.md` — full build prerequisites.

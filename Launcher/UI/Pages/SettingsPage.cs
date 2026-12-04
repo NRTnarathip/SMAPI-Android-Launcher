@@ -66,6 +66,10 @@ internal sealed class SettingsPage : LinearLayout
             () => InstallDebug.ShowDialog()),
             new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
             { TopMargin = UI.Dp(context, 16) });
+
+        body.AddView(new SocialSection(context),
+            new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
+            { TopMargin = UI.Dp(context, 24) });
     }
 
     /// <summary>โครง field แบบสองชั้น: หัวข้อด้านบน + กล่องแถวที่กดได้ (ใช้ร่วมกันทั้ง select และ action)</summary>

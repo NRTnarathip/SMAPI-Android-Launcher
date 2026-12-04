@@ -1,4 +1,4 @@
-using _Microsoft.Android.Resource.Designer;
+﻿using _Microsoft.Android.Resource.Designer;
 using Android.App;
 using Android.Content;
 using Android.Content.PM;
@@ -199,7 +199,6 @@ public class LauncherActivity : AppCompatActivity
     public const int HomeId = 1;
     public const int ModManagerId = 2;
     public const int LogPageId = 3;
-    public const int ContactPageId = 4;
     public const int SettingsPageId = 5;
     public const int SaveManagerId = 6;
 
@@ -211,9 +210,8 @@ public class LauncherActivity : AppCompatActivity
     private ModManagerPage _modPage = null!;
     private SaveManagerPage _savePage = null!;
     private LogPage _logPage = null!;
-    private ContactPage _contactPage = null!;
     private SettingsPage _settingsPage = null!;
-    private ModConfigPage _configPage = null!;
+    private ModJsonEditorPage _jsonEditorPage = null!;
     private LinearLayout _nav = null!;
     private LinearLayout _navContainer = null!;
     private readonly List<(int Id, ImageView Icon, TextView Label)> _navItems = new();
@@ -230,18 +228,16 @@ public class LauncherActivity : AppCompatActivity
         _modPage = new ModManagerPage(this);
         _savePage = new SaveManagerPage(this);
         _logPage = new LogPage(this);
-        _contactPage = new ContactPage(this);
         _settingsPage = new SettingsPage(this);
         _container.AddView(_homePage);
         _container.AddView(_modPage);
         _container.AddView(_savePage);
         _container.AddView(_logPage);
-        _container.AddView(_contactPage);
         _container.AddView(_settingsPage);
 
         // sub-page: เพิ่มเป็นตัวสุดท้ายเพื่อให้วาดทับหน้าที่ถูกซ่อนอยู่
-        _configPage = new ModConfigPage(this) { Visibility = ViewStates.Gone };
-        _container.AddView(_configPage);
+        _jsonEditorPage = new ModJsonEditorPage(this) { Visibility = ViewStates.Gone };
+        _container.AddView(_jsonEditorPage);
 
         // Bottom navigation ทำเองแบบ compact (M3 BottomNavigationView ล็อก minHeight 80dp
         // และเหลือแถบว่างใต้ label ที่ปรับไม่ได้)
@@ -252,8 +248,6 @@ public class LauncherActivity : AppCompatActivity
         AddNavItem(ModManagerId, Resource.Drawable.ic_nav_mods, "Mods");
         AddNavItem(LogPageId, Resource.Drawable.ic_nav_log, "Log");
         AddNavItem(SaveManagerId, Resource.Drawable.ic_nav_save, "Saves");
-        // Social tab ปิดชั่วคราว
-        AddNavItem(ContactPageId, Resource.Drawable.ic_nav_network, "Social");
         AddNavItem(SettingsPageId, Resource.Drawable.ic_nav_settings, "Settings");
 
         // เส้นคั่นบาง ๆ ระหว่าง content กับ bottom nav
@@ -281,7 +275,7 @@ public class LauncherActivity : AppCompatActivity
         {
             WindowCompat.SetDecorFitsSystemWindows(Window, false);
             ViewCompat.SetOnApplyWindowInsetsListener(root, new SystemBarInsetListener(
-                root, _nav, _configPage, UI.Dp(this, 4)));
+                root, _nav, _jsonEditorPage, UI.Dp(this, 4)));
         }
 
         // run first page
@@ -366,14 +360,13 @@ public class LauncherActivity : AppCompatActivity
 
     private void ShowPage(int itemId)
     {
-        _configPage.Visibility = ViewStates.Gone;
+        _jsonEditorPage.Visibility = ViewStates.Gone;
         _navContainer.Visibility = ViewStates.Visible;
 
         _homePage.Visibility = itemId == HomeId ? ViewStates.Visible : ViewStates.Gone;
         _modPage.Visibility = itemId == ModManagerId ? ViewStates.Visible : ViewStates.Gone;
         _savePage.Visibility = itemId == SaveManagerId ? ViewStates.Visible : ViewStates.Gone;
         _logPage.Visibility = itemId == LogPageId ? ViewStates.Visible : ViewStates.Gone;
-        _contactPage.Visibility = itemId == ContactPageId ? ViewStates.Visible : ViewStates.Gone;
         _settingsPage.Visibility = itemId == SettingsPageId ? ViewStates.Visible : ViewStates.Gone;
 
         if (itemId == LogPageId)
@@ -392,7 +385,6 @@ public class LauncherActivity : AppCompatActivity
             ModManagerId => "mods",
             SaveManagerId => "saves",
             LogPageId => "log",
-            ContactPageId => "contact",
             SettingsPageId => "settings",
             _ => "home",
         };
@@ -418,36 +410,36 @@ public class LauncherActivity : AppCompatActivity
     }
 
     /// <summary>เปิดหน้าแก้ JSON ของ mod (sub-page ของแท็บ Mods)</summary>
-    public void ShowModConfig(ModInfo mod)
+    public void ShowModJsonEditor(ModInfo mod)
     {
-        ShowConfigPage();
-        _configPage.Open(mod);
+        ShowJsonEditorPage();
+        _jsonEditorPage.Open(mod);
     }
 
     /// <summary>เปิด editor ของไฟล์ JSON ตาม path ตรง ๆ (ใช้โดย McpDebugReceiver)</summary>
-    public bool ShowConfigFile(string filePath)
+    public bool ShowJsonFileEditor(string filePath)
     {
-        if (!_configPage.OpenFile(filePath))
+        if (!_jsonEditorPage.OpenFile(filePath))
             return false;
 
-        ShowConfigPage();
+        ShowJsonEditorPage();
         return true;
     }
 
-    void ShowConfigPage()
+    void ShowJsonEditorPage()
     {
         SelectNavItem(ModManagerId);
         _modPage.Visibility = ViewStates.Gone;
-        _configPage.Visibility = ViewStates.Visible;
+        _jsonEditorPage.Visibility = ViewStates.Visible;
         _navContainer.Visibility = ViewStates.Gone;
         CurrentPageName = "mod-config";
     }
 
     public override void OnBackPressed()
     {
-        if (_configPage.Visibility == ViewStates.Visible)
+        if (_jsonEditorPage.Visibility == ViewStates.Visible)
         {
-            if (_configPage.HandleBack())
+            if (_jsonEditorPage.HandleBack())
                 return;
 
             // อยู่โหมด list แล้ว → กลับแท็บ Mods

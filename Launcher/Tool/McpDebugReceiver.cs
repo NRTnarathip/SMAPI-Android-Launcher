@@ -22,7 +22,6 @@ public class McpDebugReceiver : BroadcastReceiver
         ["MCP_GoHomePage"] = _ => Navigate(LauncherActivity.HomeId),
         ["MCP_GoModManagerPage"] = _ => Navigate(LauncherActivity.ModManagerId),
         ["MCP_GoLogPage"] = _ => Navigate(LauncherActivity.LogPageId),
-        ["MCP_GoToContact"] = _ => Navigate(LauncherActivity.ContactPageId),
         ["MCP_GoToSettings"] = _ => Navigate(LauncherActivity.SettingsPageId),
         ["MCP_GetState"] = _ => LauncherActivity.Instance.CurrentPageName,
         ["MCP_OpenConfigFile"] = OpenConfigFile,
@@ -67,7 +66,7 @@ public class McpDebugReceiver : BroadcastReceiver
         if (!File.Exists(path))
             return "error:file_not_found";
 
-        return LauncherActivity.Instance.ShowConfigFile(path)
+        return LauncherActivity.Instance.ShowJsonFileEditor(path)
             ? LauncherActivity.Instance.CurrentPageName
             : "error:invalid_json";
     }

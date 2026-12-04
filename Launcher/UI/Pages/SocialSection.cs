@@ -1,4 +1,4 @@
-﻿using Android.Content;
+using Android.Content;
 using Android.Graphics;
 using Android.Net;
 using Android.Util;
@@ -11,9 +11,9 @@ using Orientation = Android.Widget.Orientation;
 namespace Launcher.UI.Pages;
 
 /// <summary>
-/// หน้า Contact: ลิงก์ชุมชน (Discord/GitHub/Nexus) + คำขอบคุณ community
+/// ท้ายหน้า Settings: ลิงก์ชุมชน (Discord/GitHub/Nexus) + คำขอบคุณ community
 /// </summary>
-internal sealed class ContactPage : LinearLayout
+internal sealed class SocialSection : LinearLayout
 {
     const string ThanksText =
         "Made with love for the Stardew Valley Android modding community.\n\n" +
@@ -21,36 +21,17 @@ internal sealed class ContactPage : LinearLayout
         "translator, playtester and helper who keeps this project alive. " +
         "You are the reason Stardew Valley still feels like home.";
 
-    public ContactPage(Context context) : base(context)
+    public SocialSection(Context context) : base(context)
     {
         Orientation = Orientation.Vertical;
-        SetBackgroundColor(LauncherTheme.Parse(LauncherTheme.BackgroundHex));
-        LayoutParameters = new ViewGroup.LayoutParams(
-            ViewGroup.LayoutParams.MatchParent,
-            ViewGroup.LayoutParams.MatchParent);
-
-        AddView(new PageHeader(context, "Social"), new LayoutParams(
-            ViewGroup.LayoutParams.MatchParent,
-            ViewGroup.LayoutParams.WrapContent));
-
-        var body = new LinearLayout(context) { Orientation = Orientation.Vertical };
-        body.SetPadding(UI.Dp(context, 16), UI.Dp(context, 12),
-                        UI.Dp(context, 16), UI.Dp(context, 24));
-
-        var scroll = new ScrollView(context) { FillViewport = false };
-        scroll.AddView(body, new ScrollView.LayoutParams(
-            ViewGroup.LayoutParams.MatchParent,
-            ViewGroup.LayoutParams.WrapContent));
-        AddView(scroll, new LayoutParams(
-            ViewGroup.LayoutParams.MatchParent, 0, 1f));
 
         var cardParams = new LayoutParams(
             ViewGroup.LayoutParams.MatchParent,
             ViewGroup.LayoutParams.WrapContent)
         { BottomMargin = UI.Dp(context, 12) };
 
-        body.AddView(CreateThanksCard(context), cardParams);
-        body.AddView(CreateLinksCard(context), cardParams);
+        AddView(CreateThanksCard(context), cardParams);
+        AddView(CreateLinksCard(context), cardParams);
     }
 
     static CardView CreateThanksCard(Context context)
