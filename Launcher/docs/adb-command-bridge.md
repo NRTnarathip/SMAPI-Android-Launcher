@@ -128,7 +128,7 @@ Rules of thumb:
   must be asynchronous, switch to `GoAsync()`, finish the `PendingResult` with a 3-second timeout,
   and never use `async void`.
 - Keep handlers side-effect-only or return a short, machine-readable string.
-- New pages are added in `Launcher/Launcher/Pages/`; expose their id through
+- New pages are added in `Launcher/UI/Pages/`; expose their id through
   `LauncherActivity` and call `NavigateTo(id)` like the existing tools do.
 - Nothing else is required: no manifest entry, no new permission, no HTTP server.
 
@@ -146,8 +146,8 @@ Rules of thumb:
 ## Related files
 
 - `Launcher/Tool/McpDebugReceiver.cs` — receiver + command dictionary.
-- `Launcher/Launcher/LauncherActivity.cs` — `RegisterMcpReceiver()` / `UnregisterMcpReceiver()`,
+- `Launcher/UI/LauncherActivity.cs` — `RegisterMcpReceiver()` / `UnregisterMcpReceiver()`,
   `NavigateTo(int)`, `ShowModJsonEditor(ModInfo)`, `ShowJsonFileEditor(string)` and `CurrentPageName`.
-- `Launcher/Launcher/Pages/ModJsonEditorPage.cs` — config editor page (`OpenFile(path)` opens the
+- `Launcher/UI/Pages/ModJsonEditorPage.cs` — JSON editor page (`OpenFile(path)` opens the
   editor directly, bypassing the JSON file list).
 - `building.md` — full build prerequisites.

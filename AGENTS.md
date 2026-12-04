@@ -11,12 +11,20 @@ UI conventions, C# style and the hard technical constraints live there.
 
 ## Non-negotiables
 
-- Build with `.\tools.cmd dev` (build + install); variants: `build|install <dev|release>`, `release`.
-  Build passing is the only gate — there is no test suite.
+- Build with `.\tools.cmd dev` (build Dev + install). Other forms: `tools.cmd build|install <dev|release>`,
+  `tools.cmd run`, `tools.cmd release`, `tools.cmd help`, plus `build-dev.cmd`, `build-dev-install-run.cmd`,
+  `build-release.cmd`, `build-release-install-run.cmd`, `bump-version.cmd`.
+- There is no test suite. The gate depends on the change:
+  - code-only change (installer, file handling, SMAPI glue): `tools.cmd build dev` with 0 errors;
+  - anything a user sees or taps (UI, dialogs, flows): build, install, and check on a real device
+    with mobile-mcp — see `Launcher/AGENTS.md` §5 and §10.
 - Never use Visual Studio debug/hot reload, `dotnet watch`, or fast deployment; verify on a real device.
 - Never replace `SharedLibs/` Harmony/MonoMod or `libmonosgen-2.0.so` with stock/NuGet builds.
 - arm64 only, 64-bit.
-- Never commit or push unless asked. No keystores, secrets, or unrelated binaries.
+- Never commit or push unless asked. One commit per concern. No keystores, secrets, or unrelated binaries.
   Commit messages use Conventional Commits: `<type>(<scope>): <summary>` — types
   `feat`, `fix`, `docs`, `refactor`, `chore`, `build`, `perf`, `test`, `style`.
-- If `Launcher/docs/` disagrees with the code, the code wins — report the difference.
+- Keep `.agents/skills/` whitelist in `.gitignore` in sync: only project-owned skills
+  (`release-notes`, `discord-announcement`, `release`) are tracked; everything else stays local.
+- If `Launcher/docs/` disagrees with the code, the code wins — report the difference, and update the
+  doc as part of the same change when behaviour changes.

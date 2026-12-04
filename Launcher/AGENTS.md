@@ -1,7 +1,9 @@
 # AGENTS.md — Launcher (Android App)
 
 ไฟล์นี้เป็นคำสั่งเฉพาะโปรเจกต์ `Launcher/` เสริมจาก `../AGENTS.md` ที่ root
-เป้าหมาย: พัฒนา UI/ฟีเจอร์ของ launcher แล้วตรวจผลบนอุปกรณ์จริงผ่าน **mobile-mcp** เท่านั้น
+เป้าหมาย: พัฒนา launcher แล้วตรวจผลตามชนิดงาน — งานที่ผู้ใช้เห็น/กด (UI, dialog, flow)
+ต้อง build + ติดตั้ง + ตรวจบนอุปกรณ์จริงผ่าน **mobile-mcp**; งาน logic ล้วนใช้ build 0 errors เป็นเกณฑ์
+(ดู `../AGENTS.md` Non-negotiables)
 
 ## 1. กฎหลัก: ห้ามใช้ Visual Studio debug / hot reload
 
@@ -15,9 +17,13 @@
 
 - Device: เรียก `mobile_list_available_devices` ก่อน; ได้ `id` มาแล้วส่งเป็น `device`
   ให้ทุก tool call (ถ้ามีเครื่องเดียว mobile-mcp ก็ยังต้องส่ง `device` ทุกครั้ง)
+- เครื่องทดสอบคือ POCO F3 (POCO F3 / Android 13) ต่อผ่าน USB; ถ้ามีหลายเครื่องหรือใช้ `adb` CLI
+  ให้กำหนด `ANDROID_SERIAL=<serial>` ของเครื่องนั้นก่อน
 - Package name จริงของแอป: **`abc.smapi.gameloader`**
   (มาจาก `Launcher/AndroidManifest.xml` — ไม่ใช่ `ApplicationId` ใน csproj)
-- APK output: `Launcher/bin/<Config>/net9.0-android/abc.smapi.gameloader-Signed.apk`
+- APK ที่ build เสร็จ (ใช้ติดตั้ง): `Launcher/bin/<Config>/net9.0-android/abc.smapi.gameloader-Signed.apk`
+- สำเนาที่ตั้งชื่อตามเวอร์ชัน (ใช้แจกจ่าย): `Artifacts/<Config>/SMAPI-Launcher-<version>-<buildCode>-<Debug|Release>.apk`
+  ผลิตโดย `build-dev.cmd` / `build-release.cmd` ผ่าน `publish-artifact.cmd` (gitignore ไว้)
 - `mobile-mcp` ตั้งค่าไว้ที่ระดับ user (ไม่ต้องตั้งใน `.zcode/config.json` ของ repo)
   ไม่มี `start_session` แล้ว — tool เรียก ADB ให้เองทุกครั้ง
 - คำสั่งที่ mobile-mcp ไม่มีให้ (เช่น `ui_dump` แบบดิบ, `adb pull`, `logcat` ที่ต้องการ format เฉพาะ)
@@ -33,13 +39,18 @@
 
 ```powershell
 # ทางลัด (auto-detect SDK/JDK/ADB ให้)
-.\tools.cmd dev              # build Dev แล้วติดตั้งลงเครื่อง
-.\tools.cmd build dev        # build อย่างเดียว
-.\tools.cmd install dev      # ติดตั้ง APK ที่ build ไว้แล้ว
-.\tools.cmd release          # build Release แล้วติดตั้ง
-.\tools.cmd help             # ดูคำสั่งทั้งหมด
+.\tools.cmd dev                       # build Dev แล้วติดตั้งลงเครื่อง
+.\tools.cmd build dev                 # build อย่างเดียว
+.\tools.cmd install dev               # ติดตั้ง APK ที่ build ไว้แล้ว
+.\tools.cmd run                       # launch แอปที่ติดตั้งอยู่
+.\tools.cmd release                   # build Release แล้วติดตั้ง
+.\tools.cmd help                      # ดูคำสั่งทั้งหมด
 
-.\build-dev.cmd              # tools.cmd build dev + APK (ชื่อลงท้าย -Debug) ไป Artifacts\Dev\
+.\build-dev.cmd                       # build Dev + สำเนาไป Artifacts\Dev\
+.\build-dev-install-run.cmd           # build Dev + install + launch
+.\build-release.cmd                   # build Release + สำเนาไป Artifacts\Release\
+.\build-release-install-run.cmd       # build Release + install + launch
+.\bump-version.cmd <major|minor|patch|x.y.z>
 
 # หรือเรียกตรง
 dotnet build Launcher/Launcher.csproj -c "Dev" `
@@ -47,8 +58,7 @@ dotnet build Launcher/Launcher.csproj -c "Dev" `
   -p:JavaSdkDirectory="C:\Program Files\Eclipse Adoptium\jdk-21.0.11.10-hotspot"
 ```
 
-- ผลลัพธ์: `Launcher/bin/Dev/net9.0-android/abc.smapi.gameloader-Signed.apk` (~36 MB)
-- เวลาที่วัดได้บนเครื่องนี้: full build ~51 s, build หลังแก้ไฟล์ 1 ไฟล์ ~17 s
+- ผลลัพธ์การ build: `Launcher/bin/Dev/net9.0-android/abc.smapi.gameloader-Signed.apk` (~36 MB)
 - **ห้ามปิด `AndroidUseAssemblyStore` หรือ `AndroidEnableAssemblyCompression`** — ต้องเป็น default
   `True` ทั้งคู่. ปิด store = launcher dll ไม่ถูก extract ลง `Stardew Assemblies` แล้วทุก mod ขึ้น
   "Broken code ... (no such method)"; ปิด compression = เกม abort ตอน start
@@ -120,10 +130,10 @@ Fallback เมื่อ MCP ใช้งานไม่ได้: `adb install 
 ## 6. UI code conventions
 
 - UI สร้างด้วย C# ทั้งหมด (programmatic views) ไม่เพิ่ม XML layout
-- การ์ดข้อมูลใหม่ให้สืบทอด `Launcher/InfoCard.cs` และใช้ helper ที่มีอยู่
+- หน้าใหม่ใส่ใน `Launcher/UI/Pages/` (namespace `Launcher.UI.Pages`) และผูกกับ bottom navigation ใน `LauncherActivity`
+- การ์ดข้อมูลใหม่ให้สืบทอด `Launcher/UI/InfoCard.cs` และใช้ helper ที่มีอยู่
   (`AddHeader`, `SetStatus`, `AddRow`, `AddTextLine`)
 - ใช้ `Ui.Dp(...)`, `ErrorDialogTool`, `ToastNotifyTool`, `TaskTool` ตาม pattern เดิม
-- หน้าใหม่ใส่ใน `Launcher/Pages/` และผูกกับ bottom navigation ใน `LauncherActivity`
 - คง dark theme / Material 3 และข้อความ UI ภาษาอังกฤษตามเดิม เว้นแต่ผู้ใช้สั่งเปลี่ยน
 - งาน UI ต้อง build ผ่าน + ติดตั้ง + ตรวจบนอุปกรณ์จริงด้วย mobile-mcp ก่อนรายงานว่าเสร็จ
 
@@ -149,8 +159,8 @@ Fallback เมื่อ MCP ใช้งานไม่ได้: `adb install 
 ทำตามไฟล์รอบข้างก่อน; ถ้าไฟล์นั้นไม่มี pattern ชัดเจน:
 
 - Namespace: file-scoped สำหรับไฟล์ใหม่ (`namespace Launcher.Tool;`) — อย่าเปลี่ยนไฟล์เดิม
-  ที่เป็น block-scoped; namespace ไม่ผูกกับโฟลเดอร์ (`Tool/`+`Game/` ส่วนใหญ่ใช้ `Launcher`,
-  `Launcher/` ใช้ `.Launcher`, pages ใช้ `.Launcher.Pages`)
+  ที่เป็น block-scoped; namespace ไม่ผูกกับโฟลเดอร์ (`Tool/`+`Game/`+`UI/` ส่วนใหญ่ใช้ `Launcher`,
+  `Launcher.UI` หรือ `Launcher.Tool`, pages ใช้ `Launcher.UI.Pages`)
 - หนึ่ง type ต่อไฟล์ ชื่อไฟล์ = ชื่อ type
 - `PascalCase` type/method/property/const; `_camelCase` private instance field; `camelCase` local/param;
   static helper class ชื่อ `XxxTool` และ `internal static class`
@@ -159,9 +169,7 @@ Fallback เมื่อ MCP ใช้งานไม่ได้: `adb install 
 - ไม่เพิ่ม NuGet ถ้าของเดิมพอ และไม่ bump pin ที่ไม่เกี่ยวกับงาน
 - คงคอมเมนต์ภาษาไทย/อังกฤษเดิม; เพิ่มใหม่เฉพาะ constraint ที่โค้ดสื่อเองไม่ได้
 
-## 9. Skills — ใช้เท่าที่จำเป็น
-
-หลักการ: skill เป็นตัวช่วยเสริมคุณภาพงาน UI ไม่ใช่ขั้นตอนบังคับ
+## 9. Skills
 
 - งานปกติ (build, deploy, แก้โค้ด, debug, อ่าน log) → **ไม่ต้องเรียก skill ใด ๆ**
 - เรียกเมื่อตรงกับงานจริงเท่านั้น และถือผลเป็น "คำแนะนำ" ไม่ใช่คำสั่ง:
@@ -170,42 +178,16 @@ Fallback เมื่อ MCP ใช้งานไม่ได้: `adb install 
   เปลี่ยน font/theme, เพิ่ม dependency) → ไม่ทำ แล้วรายงานว่าขัดกับ convention
 - อย่า copy ผลลัพธ์ดิบของ skill ลงในโค้ด คอมเมนต์ หรือ commit message
 
-### ui-ux-pro-max — ใช้ได้ (ตรวจแล้ว 2026-11-26)
-
-อยู่ที่ `.agents/skills/ui-ux-pro-max` (workspace scope) ใช้กับงานออกแบบ/รีวิว UI ของ Launcher
+`ui-ux-pro-max` (`.agents/skills/ui-ux-pro-max`) ใช้กับงานออกแบบ/รีวิว UI ได้:
 
 ```bash
 python .agents/skills/ui-ux-pro-max/scripts/search.py "<query>" --domain ux -n 3
 ```
 
-- ใช้ `python` ไม่ใช่ `python3` (บนเครื่องนี้ `python3` เป็น 3.14 แต่ script ผ่านทั้งคู่)
-- domain ที่ใช้ได้กับโปรเจกต์นี้: `ux`, `web` (app-interface: iOS/Android guidance), `icons`,
-  `style`, `color`, `typography`, `google-fonts`
-- **ห้ามใช้ `--stack` เป็น authority**: stack ที่มีทั้งหมดเป็น Kotlin/Flutter/SwiftUI/JS
-  (`jetpack-compose`, `flutter`, `react-native`, `swiftui`, `html-tailwind`, ...) ไม่มี C# + Android View
-  → อ่านเป็นแนวคิดได้ แต่ต้องแปลงเป็น programmatic C# View เอง
-- **ห้ามรัน `--persist` / `--output-dir` ชี้เข้า repo** เพราะจะสร้างโฟลเดอร์ `design-system/` ใหม่;
-  `--design-system` ใช้แบบอ่าน output เฉย ๆ ได้
-- ใช้เมื่อ: ออกแบบหน้าใหม่, จัด layout/ระยะห่าง, เลือกสีและคอนทราสต์ dark mode,
-  ตรวจ touch target / state / label ก่อนส่งงาน
-
-Query ที่คุ้มกับงานนี้:
-
-```bash
-python .agents/skills/ui-ux-pro-max/scripts/search.py "touch target icon button" --domain web
-python .agents/skills/ui-ux-pro-max/scripts/search.py "dark mode card surface contrast" --domain color
-python .agents/skills/ui-ux-pro-max/scripts/search.py "list spacing rhythm" --domain ux
-python .agents/skills/ui-ux-pro-max/scripts/search.py "bottom navigation active state" --domain ux
-python .agents/skills/ui-ux-pro-max/scripts/search.py "disabled state clarity" --domain ux
-```
-
-- ถ้าผลว่างหรือไม่ตรง: retry **1 ครั้ง** ด้วยคำที่แคบลงหรือระบุ domain; ถ้ายังไม่ตรงให้ยึดกฎในไฟล์นี้แทน
-
-### skill ที่ไม่ต้องใช้ในโปรเจกต์นี้
-
-`ui-styling`, `design-system`, `slides`, `banner-design`, `brand`, `design` — เป็น web/CSS/shadcn/Tailwind
-หรือเอกสารนำเสนอ ไม่เกี่ยวกับ programmatic C# View ของ Launcher
-`find-skills`, `reverse-engineer-anything` — ใช้เมื่อผู้ใช้สั่งเท่านั้น
+- domain ที่ใช้ได้: `ux`, `web` (app-interface guidance), `icons`, `style`, `color`, `typography`
+- **ห้ามใช้ `--stack` เป็น authority** — stack ที่มีไม่มี C# + Android View; แปลงเป็น programmatic C# View เอง
+- **ห้ามรัน `--persist` / `--output-dir` ชี้เข้า repo** (จะสร้าง `design-system/` ใหม่)
+- ผลว่างหรือไม่ตรง: retry 1 ครั้งด้วยคำที่แคบลง แล้วยึดกฎในไฟล์นี้แทน
 
 ## 10. Checklist ก่อนส่งงาน UI
 
