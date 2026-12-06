@@ -31,7 +31,6 @@ internal sealed class SocialSection : LinearLayout
         { BottomMargin = UI.Dp(context, 12) };
 
         AddView(CreateThanksCard(context), cardParams);
-        AddView(CreateTranslatorsCard(context), cardParams);
         AddView(CreateLinksCard(context), cardParams);
     }
 
@@ -47,35 +46,6 @@ internal sealed class SocialSection : LinearLayout
         content.AddView(title);
 
         var text = new TextView(context) { Text = ThanksText };
-        text.SetTextSize(ComplexUnitType.Sp, 13);
-        text.SetTextColor(LauncherTheme.Parse(LauncherTheme.TextSecondaryHex));
-        text.SetLineSpacing(0, 1.3f);
-        text.SetPadding(0, UI.Dp(context, 8), 0, 0);
-        content.AddView(text);
-
-        card.AddView(content);
-        return card;
-    }
-
-    static CardView CreateTranslatorsCard(Context context)
-    {
-        var card = CreateCard(context);
-        var content = CreateCardContent(context);
-
-        var title = new TextView(context) { Text = L10nTool.T("Translators") };
-        title.SetTextSize(ComplexUnitType.Sp, 17);
-        title.SetTextColor(LauncherTheme.Parse(LauncherTheme.AccentHex));
-        title.SetTypeface(LauncherTheme.TitleTypeface, TypefaceStyle.Normal);
-        content.AddView(title);
-
-        var text = new TextView(context)
-        {
-            Text = "简体中文：Tangobear\n" +
-                   "繁體中文：Tangobear\n" +
-                   "日本語：高橋 美咲\n" +
-                   "Русский：Дмитрий Волков\n" +
-                   "Tiếng Việt：ADon"
-        };
         text.SetTextSize(ComplexUnitType.Sp, 13);
         text.SetTextColor(LauncherTheme.Parse(LauncherTheme.TextSecondaryHex));
         text.SetLineSpacing(0, 1.3f);

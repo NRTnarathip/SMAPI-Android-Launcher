@@ -20,6 +20,14 @@ match a supported language stays English.
 Any string that is still English in the new language is either missing from the
 table or not wrapped in `L10nTool.T(...)` yet.
 
+## Translator credits
+
+- 简体中文: Tangobear
+- 繁體中文: Tangobear
+- 日本語: 高橋 美咲
+- Русский: Дмитрий Волков
+- Tiếng Việt: ADon
+
 ## Notes
 
 - For text with values, use `string.Format(L10nTool.T("… {0} …"), value)` and keep the
