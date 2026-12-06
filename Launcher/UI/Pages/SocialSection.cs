@@ -15,11 +15,11 @@ namespace Launcher.UI.Pages;
 /// </summary>
 internal sealed class SocialSection : LinearLayout
 {
-    const string ThanksText =
-        "Made with love for the Stardew Valley Android modding community.\n\n" +
-        "Huge thanks to Pathoschild and the SMAPI team, and to every mod author, " +
-        "translator, playtester and helper who keeps this project alive. " +
-        "You are the reason Stardew Valley still feels like home.";
+    static string ThanksText =>
+        L10nTool.T("Made with love for the Stardew Valley Android modding community.\n\n") +
+        L10nTool.T("Huge thanks to Pathoschild and the SMAPI team, and to every mod author, "
+            + "translator, playtester and helper who keeps this project alive. ") +
+        L10nTool.T("You are the reason Stardew Valley still feels like home.");
 
     public SocialSection(Context context) : base(context)
     {
@@ -31,6 +31,7 @@ internal sealed class SocialSection : LinearLayout
         { BottomMargin = UI.Dp(context, 12) };
 
         AddView(CreateThanksCard(context), cardParams);
+        AddView(CreateTranslatorsCard(context), cardParams);
         AddView(CreateLinksCard(context), cardParams);
     }
 
@@ -39,13 +40,42 @@ internal sealed class SocialSection : LinearLayout
         var card = CreateCard(context);
         var content = CreateCardContent(context);
 
-        var title = new TextView(context) { Text = "Thanks for being such a great community!" };
+        var title = new TextView(context) { Text = L10nTool.T("Thanks for being such a great community!") };
         title.SetTextSize(ComplexUnitType.Sp, 17);
         title.SetTextColor(LauncherTheme.Parse(LauncherTheme.AccentHex));
         title.SetTypeface(LauncherTheme.TitleTypeface, TypefaceStyle.Normal);
         content.AddView(title);
 
         var text = new TextView(context) { Text = ThanksText };
+        text.SetTextSize(ComplexUnitType.Sp, 13);
+        text.SetTextColor(LauncherTheme.Parse(LauncherTheme.TextSecondaryHex));
+        text.SetLineSpacing(0, 1.3f);
+        text.SetPadding(0, UI.Dp(context, 8), 0, 0);
+        content.AddView(text);
+
+        card.AddView(content);
+        return card;
+    }
+
+    static CardView CreateTranslatorsCard(Context context)
+    {
+        var card = CreateCard(context);
+        var content = CreateCardContent(context);
+
+        var title = new TextView(context) { Text = L10nTool.T("Translators") };
+        title.SetTextSize(ComplexUnitType.Sp, 17);
+        title.SetTextColor(LauncherTheme.Parse(LauncherTheme.AccentHex));
+        title.SetTypeface(LauncherTheme.TitleTypeface, TypefaceStyle.Normal);
+        content.AddView(title);
+
+        var text = new TextView(context)
+        {
+            Text = "简体中文：Tangobear\n" +
+                   "繁體中文：Tangobear\n" +
+                   "日本語：高橋 美咲\n" +
+                   "Русский：Дмитрий Волков\n" +
+                   "Tiếng Việt：ADon"
+        };
         text.SetTextSize(ComplexUnitType.Sp, 13);
         text.SetTextColor(LauncherTheme.Parse(LauncherTheme.TextSecondaryHex));
         text.SetLineSpacing(0, 1.3f);
@@ -69,15 +99,18 @@ internal sealed class SocialSection : LinearLayout
 
         var links = new (int Icon, string Title, string Subtitle, string Url)[]
         {
-            (Resource.Drawable.ic_contact_discord, "SMAPI Thailand & Global", "discord.gg/cHPWYe2RYb",
+            (Resource.Drawable.ic_contact_discord, L10nTool.T("SMAPI Thailand & Global"), "discord.gg/cHPWYe2RYb",
                 "https://discord.gg/cHPWYe2RYb"),
-            (GithubIcon, "GitHub SMAPI Launcher",
+            (Resource.Drawable.ic_contact_qq, L10nTool.T("Stardew Valley QQ Channel"),
+                L10nTool.T("Tap the link to join the Tencent Channel [Stardew Valley]"),
+                "https://pd.qq.com/s/1x1pjsj1ss?b=9"),
+            (GithubIcon, L10nTool.T("GitHub SMAPI Launcher"),
                 "github.com/NRTnarathip/SMAPI-Android-Launcher",
                 "https://github.com/NRTnarathip/SMAPI-Android-Launcher"),
-            (GithubIcon, "GitHub SMAPI Zip",
+            (GithubIcon, L10nTool.T("GitHub SMAPI Zip"),
                 "github.com/NRTnarathip/SMAPI-Android-1.6",
                 "https://github.com/NRTnarathip/SMAPI-Android-1.6"),
-            (Resource.Drawable.ic_contact_nexus, "Nexus SMAPI Zip",
+            (Resource.Drawable.ic_contact_nexus, L10nTool.T("Nexus SMAPI Zip"),
                 "nexusmods.com/stardewvalley/mods/44436",
                 "https://www.nexusmods.com/stardewvalley/mods/44436"),
             (Resource.Drawable.ic_contact_cinderbox, "Eky-Cinderbox",
@@ -150,7 +183,7 @@ internal sealed class SocialSection : LinearLayout
         }
         catch (Exception)
         {
-            Toast.MakeText(context, "No app can open this link", ToastLength.Short)?.Show();
+            Toast.MakeText(context, L10nTool.T("No app can open this link"), ToastLength.Short)?.Show();
         }
     }
 

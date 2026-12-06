@@ -42,7 +42,7 @@ internal static class FilePickerTool
 
         var options = new Xamarin.Essentials.PickOptions
         {
-            PickerTitle = title ?? "Please select zip file",
+            PickerTitle = title ?? L10nTool.T("Please select zip file"),
             FileTypes = FileTypeZip,
         };
         return await Xamarin.Essentials.FilePicker.PickAsync(options);
@@ -228,7 +228,7 @@ internal static class FilePickerTool
             && ContextCompat.CheckSelfPermission(activity, Manifest.Permission.WriteExternalStorage) == Permission.Granted)
             return true;
 
-        ToastNotifyTool.Notify("Please Click Allow File Access Permission");
+        ToastNotifyTool.Notify(L10nTool.T("Please Click Allow File Access Permission"));
         ActivityCompat.RequestPermissions(activity,
             [Manifest.Permission.ReadExternalStorage, Manifest.Permission.WriteExternalStorage],
             1000);

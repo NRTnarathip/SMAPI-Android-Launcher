@@ -18,7 +18,7 @@ internal static class ShortcutTool
     {
         if (Build.VERSION.SdkInt < BuildVersionCodes.O)
         {
-            ToastNotifyTool.Notify("Home screen shortcuts need Android 8.0+");
+            ToastNotifyTool.Notify(L10nTool.T("Home screen shortcuts need Android 8.0+"));
             return;
         }
 
@@ -26,13 +26,13 @@ internal static class ShortcutTool
 
         if (manager.IsRequestPinShortcutSupported is false)
         {
-            ToastNotifyTool.Notify("Your launcher does not support home screen shortcuts");
+            ToastNotifyTool.Notify(L10nTool.T("Your launcher does not support home screen shortcuts"));
             return;
         }
 
         var shortcut = new ShortcutInfo.Builder(context, PlayGameShortcutId)
-            .SetShortLabel("Play Game")
-            .SetLongLabel("Play Game")
+            .SetShortLabel(L10nTool.T("Play Game"))
+            .SetLongLabel(L10nTool.T("Play Game"))
             .SetIcon(Icon.CreateWithResource(context, Resource.Drawable.ic_shortcut))
             .SetIntent(AdbExtraTool.CreateStartGameIntent(context))
             .Build();
@@ -43,7 +43,7 @@ internal static class ShortcutTool
         }
         catch (Exception ex)
         {
-            ToastNotifyTool.Notify("Cannot create shortcut: " + ex.Message);
+            ToastNotifyTool.Notify(L10nTool.T("Cannot create shortcut: ") + ex.Message);
         }
     }
 }

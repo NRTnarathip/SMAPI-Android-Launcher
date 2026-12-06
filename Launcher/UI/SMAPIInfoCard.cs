@@ -33,7 +33,7 @@ public class SMAPIInfoCard : InfoCard
         _status = AddHeader("SMAPI");
 
         _newVersionBadge = AddHeaderBadge(_status);
-        _newVersionBadge.Text = "New Version";
+        _newVersionBadge.Text = L10nTool.T("New Version");
         _newVersionBadge.SetTextColor(LauncherTheme.Parse(LauncherTheme.TextOnPrimaryHex));
         if (_newVersionBadge.Background is GradientDrawable badgeBg)
             badgeBg.SetColor(LauncherTheme.Parse(LauncherTheme.UpdateButtonHex));
@@ -41,36 +41,38 @@ public class SMAPIInfoCard : InfoCard
 
         AddDivider();
 
-        _currentVersion = AddRow("Installed Version");
-        _gitLatestVersion = AddRow("Download Latest Version");
-        _buildCode = AddRow("Build Code");
-        _buildDate = AddRow("Build Date");
+        _currentVersion = AddRow(L10nTool.T("Installed Version"));
+        _gitLatestVersion = AddRow(L10nTool.T("Download Latest Version"));
+        _buildCode = AddRow(L10nTool.T("Build Code"));
+        _buildDate = AddRow(L10nTool.T("Build Date"));
 
-        var actions = new LinearLayout(Context) { Orientation = Orientation.Horizontal };
-        actions.SetGravity(GravityFlags.CenterHorizontal);
-        actions.SetPadding(0, UI.Dp(Context, 16), 0, 0);
+        // ปุ่มอาจยาวขึ้นตามภาษา (เช่น ญี่ปุ่น): ใช้ ActionFlowRow ให้ตัดบรรทัดเองแทน LinearLayout
+        var actions = new ActionFlowRow(Context);
+        actions.SetPadding(0, UI.Dp(Context, 8), 0, 0);
 
-        _uninstallButton = CreateActionButton("Uninstall", OnClickUninstall, primary: false);
-        actions.AddView(_uninstallButton, new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent)
-        {
-            RightMargin = UI.Dp(Context, 8)
-        });
+        _uninstallButton = CreateActionButton(L10nTool.T("Uninstall"), OnClickUninstall, primary: false);
+        actions.AddView(_uninstallButton, ActionParams());
 
-        _installButton = CreateActionButton("Install", OnClickInstall, primary: true);
-        actions.AddView(_installButton, new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent)
-        {
-            RightMargin = UI.Dp(Context, 8)
-        });
+        _installButton = CreateActionButton(L10nTool.T("Install"), OnClickInstall, primary: true);
+        actions.AddView(_installButton, ActionParams());
 
-        _updateButton = CreateActionButton("Check Update", OnClickCheckUpdate, primary: false);
-        actions.AddView(_updateButton, new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent));
+        _updateButton = CreateActionButton(L10nTool.T("Check Update"), OnClickCheckUpdate, primary: false);
+        actions.AddView(_updateButton, ActionParams());
 
-        Content.AddView(actions);
+        Content.AddView(actions, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
 
         Refresh();
+    }
+
+    ViewGroup.LayoutParams ActionParams()
+    {
+        return new ViewGroup.MarginLayoutParams(
+            ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent)
+        {
+            TopMargin = UI.Dp(Context, 8),
+            RightMargin = UI.Dp(Context, 8)
+        };
     }
 
     public void Refresh()
@@ -82,9 +84,9 @@ public class SMAPIInfoCard : InfoCard
         _gitLatestVersion.Text = "-";
         _buildCode.Text = buildCode.ToString();
         _buildDate.Text = FormatBuildDate(buildCode);
-        SetStatus(_status, installed, "Installed", "Missing");
+        SetStatus(_status, installed, L10nTool.T("Installed"), L10nTool.T("Missing"));
 
-        _installButton.Text = installed ? "Reinstall" : "Install";
+        _installButton.Text = installed ? L10nTool.T("Reinstall") : L10nTool.T("Install");
         _uninstallButton.Enabled = installed;
         _uninstallButton.Alpha = installed ? 1f : 0.4f;
 
@@ -145,7 +147,7 @@ public class SMAPIInfoCard : InfoCard
         {
             Console.WriteLine("Check SMAPI update failed: " + ex);
             SetUpdateState(UpdateState.Idle);
-            Toast.MakeText(Context, "Failed to check update", ToastLength.Short)?.Show();
+            Toast.MakeText(Context, L10nTool.T("Failed to check update"), ToastLength.Short)?.Show();
         }
     }
 
@@ -158,24 +160,24 @@ public class SMAPIInfoCard : InfoCard
         switch (state)
         {
             case UpdateState.Checking:
-                text = "Checking…";
+                text = L10nTool.T("Checking…");
                 backgroundHex = LauncherTheme.SurfaceVariantHex;
                 textHex = LauncherTheme.TextSecondaryHex;
                 enabled = false;
                 break;
             case UpdateState.CanUpdate:
-                text = $"Download";
+                text = L10nTool.T("Download");
                 backgroundHex = LauncherTheme.UpdateButtonHex;
                 textHex = LauncherTheme.TextOnPrimaryHex;
                 break;
             case UpdateState.Latest:
-                text = "Latest";
+                text = L10nTool.T("Latest");
                 backgroundHex = LauncherTheme.SurfaceVariantHex;
                 textHex = LauncherTheme.TextSecondaryHex;
                 enabled = false;
                 break;
             default:
-                text = "Check Update";
+                text = L10nTool.T("Check Update");
                 backgroundHex = LauncherTheme.SurfaceVariantHex;
                 textHex = LauncherTheme.TextPrimaryHex;
                 break;
@@ -201,7 +203,7 @@ public class SMAPIInfoCard : InfoCard
         }
         catch (Exception)
         {
-            Toast.MakeText(Context, "No app can open this link", ToastLength.Short)?.Show();
+            Toast.MakeText(Context, L10nTool.T("No app can open this link"), ToastLength.Short)?.Show();
         }
     }
 

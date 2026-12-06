@@ -142,7 +142,8 @@ public abstract class InfoCard : CardView
         button.SetTextColor(primary
             ? LauncherTheme.Parse(LauncherTheme.TextOnPrimaryHex)
             : LauncherTheme.Parse(LauncherTheme.TextPrimaryHex));
-        // สามปุ่มต้องอยู่บรรทัดเดียวกัน: ลด padding/min width ให้ "Check Update" พอดีการ์ด
+        // ลด padding/min width ให้ปุ่มกระชับ ไม่กินที่ในการ์ด
+        // (ปุ่มหลายปุ่มต่อกันให้ใส่ใน ActionFlowRow ซึ่งตัดบรรทัดให้เองเมื่อพื้นที่ไม่พอ)
         button.SetMinWidth(UI.Dp(Context, 80));
         button.SetMinHeight(UI.Dp(Context, 44));
         button.StateListAnimator = null;

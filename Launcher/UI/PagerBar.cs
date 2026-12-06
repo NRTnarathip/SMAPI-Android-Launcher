@@ -31,11 +31,11 @@ internal sealed class PagerBar : LinearLayout
             UI.Dp(context, 8), UI.Dp(context, 6),
             UI.Dp(context, 8), UI.Dp(context, 6));
 
-        _first = CreateButton(context, Resource.Drawable.ic_first_page, "First page");
+        _first = CreateButton(context, Resource.Drawable.ic_first_page, L10nTool.T("First page"));
         _first.Click += (s, e) => onFirst();
         AddView(_first);
 
-        _prev = CreateButton(context, Resource.Drawable.ic_chevron_left, "Previous page");
+        _prev = CreateButton(context, Resource.Drawable.ic_chevron_left, L10nTool.T("Previous page"));
         _prev.Click += (s, e) => onPrev();
         AddView(_prev, Gap(context));
 
@@ -51,11 +51,11 @@ internal sealed class PagerBar : LinearLayout
             RightMargin = UI.Dp(context, 6)
         });
 
-        _next = CreateButton(context, Resource.Drawable.ic_chevron_right, "Next page");
+        _next = CreateButton(context, Resource.Drawable.ic_chevron_right, L10nTool.T("Next page"));
         _next.Click += (s, e) => onNext();
         AddView(_next, Gap(context));
 
-        _last = CreateButton(context, Resource.Drawable.ic_last_page, "Last page");
+        _last = CreateButton(context, Resource.Drawable.ic_last_page, L10nTool.T("Last page"));
         _last.Click += (s, e) => onLast();
         AddView(_last, Gap(context));
 
@@ -69,11 +69,11 @@ internal sealed class PagerBar : LinearLayout
         });
 
         // เลื่อนบนสุด/ล่างสุดของหน้าที่กำลังดูอยู่เท่านั้น (ไม่ข้ามหน้า)
-        var top = CreateButton(context, Resource.Drawable.ic_to_top, "Scroll to top of page");
+        var top = CreateButton(context, Resource.Drawable.ic_to_top, L10nTool.T("Scroll to top of page"));
         top.Click += (s, e) => list.ScrollToPosition(0);
         AddView(top);
 
-        var bottom = CreateButton(context, Resource.Drawable.ic_to_bottom, "Scroll to bottom of page");
+        var bottom = CreateButton(context, Resource.Drawable.ic_to_bottom, L10nTool.T("Scroll to bottom of page"));
         bottom.Click += (s, e) =>
         {
             int count = list.GetAdapter()?.ItemCount ?? 0;

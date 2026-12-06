@@ -111,7 +111,7 @@ internal static class SaveManagerTool
 
     static void ImportArchives(List<string> files, Action onImported)
     {
-        TaskTool.SetTitle("Importing Saves");
+        TaskTool.SetTitle(L10nTool.T("Importing Saves"));
         var imported = new List<string>();
         var failures = new List<string>();
 
@@ -125,14 +125,14 @@ internal static class SaveManagerTool
             {
                 var ext = Path.GetExtension(files[i]).ToLowerInvariant();
                 if (ext is not (".zip" or ".rar"))
-                    throw new InvalidDataException("Only .zip and .rar are supported");
+                    throw new InvalidDataException(L10nTool.T("Only .zip and .rar are supported"));
 
                 ImportArchive(files[i], imported);
             }
             catch (Exception ex)
             {
                 failures.Add($"{fileName}: {ex.Message}");
-                TaskTool.NewLine("Failed: " + ex.Message);
+                TaskTool.NewLine(L10nTool.T("Failed: ") + ex.Message);
             }
             finally
             {
@@ -141,12 +141,13 @@ internal static class SaveManagerTool
         }
 
         TaskTool.SetProgress(100);
-        TaskTool.NewLine($"Done: {imported.Distinct().Count()} saves, {failures.Count} failed");
+        TaskTool.NewLine(string.Format(L10nTool.T("Done: {0} saves, {1} failed"),
+                imported.Distinct().Count(), failures.Count));
         TaskTool.CloseBusyDialog();
 
         TaskTool.RunMainThread(() =>
         {
-            DialogTool.Show("Save Import", BuildSummary(imported, failures));
+            DialogTool.Show(L10nTool.T("Save Import"), BuildSummary(imported, failures));
             onImported?.Invoke();
         });
     }
@@ -164,7 +165,7 @@ internal static class SaveManagerTool
             var archiveName = Path.GetFileNameWithoutExtension(archivePath);
             var saveDirs = FindSaveDirs(staging);
             if (saveDirs.Count == 0)
-                throw new InvalidDataException("No save found: SaveGameInfo is missing");
+                throw new InvalidDataException(L10nTool.T("No save found: SaveGameInfo is missing"));
 
             var savesRoot = GetSavesDir();
             foreach (var saveDir in saveDirs)
@@ -215,7 +216,7 @@ internal static class SaveManagerTool
 
         name = name.Trim();
         if (name.Length == 0 || name is "." or "..")
-            throw new InvalidDataException("Invalid save name");
+            throw new InvalidDataException(L10nTool.T("Invalid save name"));
 
         return name;
     }
@@ -271,14 +272,15 @@ internal static class SaveManagerTool
     {
         var names = imported.Distinct().ToList();
         var summary = new StringBuilder();
-        summary.AppendLine($"Successfully imported {names.Count} save(s)");
+        summary.AppendLine(string.Format(
+            L10nTool.T("Successfully imported {0} save(s)"), names.Count));
         for (int i = 0; i < names.Count; i++)
             summary.AppendLine($"[{i + 1}] {names[i]}");
 
         if (failures.Count > 0)
         {
             summary.AppendLine();
-            summary.AppendLine("Failed:");
+            summary.AppendLine(L10nTool.T("Failed:"));
             foreach (var failure in failures)
                 summary.AppendLine(failure);
         }
@@ -308,16 +310,16 @@ internal static class SaveManagerTool
 
     static void ExportSaveInternal(SaveGameInfo save, Android.Net.Uri uri)
     {
-        TaskTool.SetTitle("Exporting Save");
+        TaskTool.SetTitle(L10nTool.T("Exporting Save"));
         TaskTool.NewLine(save.Name);
 
         var files = Directory.GetFiles(save.DirectoryPath, "*", SearchOption.AllDirectories);
         if (files.Length == 0)
-            throw new InvalidDataException("Save folder is empty");
+            throw new InvalidDataException(L10nTool.T("Save folder is empty"));
 
         using var output = Application.Context.ContentResolver.OpenOutputStream(uri);
         if (output is null)
-            throw new IOException("Cannot open export destination");
+            throw new IOException(L10nTool.T("Cannot open export destination"));
 
         using var zip = new ZipArchive(output, ZipArchiveMode.Create, true);
         for (int i = 0; i < files.Length; i++)
@@ -331,8 +333,9 @@ internal static class SaveManagerTool
             TaskTool.SetProgress((i + 1) * 100 / files.Length);
         }
 
-        TaskTool.NewLine($"Done: {files.Length} files");
-        TaskTool.RunMainThread(() => ToastNotifyTool.Notify("Exported " + save.Name + ".zip"));
+        TaskTool.NewLine(string.Format(L10nTool.T("Done: {0} files"), files.Length));
+        TaskTool.RunMainThread(() => ToastNotifyTool.Notify(string.Format(
+            L10nTool.T("Exported {0}"), save.Name + ".zip")));
     }
 
     public static void RemoveEmergencySaveFile()

@@ -27,7 +27,7 @@ internal sealed class SettingsPage : LinearLayout
             ViewGroup.LayoutParams.MatchParent,
             ViewGroup.LayoutParams.MatchParent);
 
-        AddView(new PageHeader(context, "Settings"), new LayoutParams(
+        AddView(new PageHeader(context, L10nTool.T("Settings")), new LayoutParams(
             ViewGroup.LayoutParams.MatchParent,
             ViewGroup.LayoutParams.WrapContent));
 
@@ -42,27 +42,53 @@ internal sealed class SettingsPage : LinearLayout
         AddView(scroll, new LayoutParams(
             ViewGroup.LayoutParams.MatchParent, 0, 1f));
 
-        body.AddView(CreateSelectField(context, "Theme",
-            ["Dark", "Christmas"],
-            LauncherTheme.CurrentName == LauncherTheme.ChristmasName ? 1 : 0,
-            index => ApplyTheme(context, index == 1 ? LauncherTheme.ChristmasName : LauncherTheme.DarkName)),
+        // The language list lives in L10nTool.Languages so the picker cannot drift from the table
+        var languages = L10nTool.Languages;
+        int langIndex = 0;
+        for (int i = 0; i < languages.Length; i++)
+        {
+            if (languages[i].Code == L10nTool.Current)
+            {
+                langIndex = i;
+                break;
+            }
+        }
+        var langNames = new string[languages.Length];
+        for (int i = 0; i < languages.Length; i++)
+            langNames[i] = languages[i].Name;
+
+        body.AddView(CreateSelectField(context, L10nTool.T("Language"),
+            langNames,
+            langIndex,
+            index =>
+            {
+                L10nTool.Set(languages[index].Code);
+                ActivityTool.CurrentActivity?.Recreate();
+            }),
             new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
 
-        body.AddView(CreateSelectField(context, "Screen Orientation",
-            ["Auto", "Portrait", "Landscape"],
+        body.AddView(CreateSelectField(context, L10nTool.T("Theme"),
+            [L10nTool.T("Dark"), L10nTool.T("Christmas")],
+            LauncherTheme.CurrentName == LauncherTheme.ChristmasName ? 1 : 0,
+            index => ApplyTheme(context, index == 1 ? LauncherTheme.ChristmasName : LauncherTheme.DarkName)),
+            new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
+            { TopMargin = UI.Dp(context, 16) });
+
+        body.AddView(CreateSelectField(context, L10nTool.T("Screen Orientation"),
+            [L10nTool.T("Auto"), L10nTool.T("Portrait"), L10nTool.T("Landscape")],
             LauncherOrientation.Current,
             index => ApplyOrientation(context, index)),
             new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
             { TopMargin = UI.Dp(context, 16) });
 
-        body.AddView(CreateActionField(context, "Play Game Shortcut",
-            "Add to Home Screen",
+        body.AddView(CreateActionField(context, L10nTool.T("Play Game Shortcut"),
+            L10nTool.T("Add to Home Screen"),
             () => ShortcutTool.RequestPlayGameShortcut(context)),
             new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
             { TopMargin = UI.Dp(context, 16) });
 
-        body.AddView(CreateActionField(context, "Install Debug Log",
-            "View Log",
+        body.AddView(CreateActionField(context, L10nTool.T("Install Debug Log"),
+            L10nTool.T("View Log"),
             () => InstallDebug.ShowDialog()),
             new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
             { TopMargin = UI.Dp(context, 16) });

@@ -129,7 +129,7 @@ internal sealed class ModJsonEditorPage : LinearLayout
         _tree = null;
         _raw = null;
 
-        _header.Title.Text = "JSON Files · " + _mod.NameUIText;
+        _header.Title.Text = L10nTool.T("JSON Files · ") + _mod.NameUIText;
         _header.Actions.RemoveAllViews();
 
         var body = CreateBody(out var scroll);
@@ -140,7 +140,7 @@ internal sealed class ModJsonEditorPage : LinearLayout
         var files = GetJsonFiles();
         if (files.Count == 0)
         {
-            body.AddView(CreateText("No JSON files found.", 15, LauncherTheme.TextPrimaryHex));
+            body.AddView(CreateText(L10nTool.T("No JSON files found."), 15, LauncherTheme.TextPrimaryHex));
             return;
         }
 
@@ -164,7 +164,7 @@ internal sealed class ModJsonEditorPage : LinearLayout
         }
         catch (Exception ex)
         {
-            ErrorDialogTool.Show(ex, "Failed to list JSON files");
+            ErrorDialogTool.Show(ex, L10nTool.T("Failed to list JSON files"));
             return new List<string>();
         }
     }
@@ -264,7 +264,7 @@ internal sealed class ModJsonEditorPage : LinearLayout
         }
         catch (Exception ex)
         {
-            ErrorDialogTool.Show(ex, "Failed to read " + Path.GetFileName(path));
+            ErrorDialogTool.Show(ex, L10nTool.T("Failed to read ") + Path.GetFileName(path));
             return false;
         }
 
@@ -275,7 +275,7 @@ internal sealed class ModJsonEditorPage : LinearLayout
         }
         catch (Exception ex)
         {
-            ShowError("Invalid JSON", ex.Message);
+            ShowError(L10nTool.T("Invalid JSON"), ex.Message);
             return false;
         }
 
@@ -292,7 +292,7 @@ internal sealed class ModJsonEditorPage : LinearLayout
     {
         _header.Title.Text = RelativePath(_filePath);
         _header.Actions.RemoveAllViews();
-        _header.Actions.AddView(CreatePill(_rawMode ? "Form" : "Raw", ToggleMode),
+        _header.Actions.AddView(CreatePill(_rawMode ? "Form" : L10nTool.T("Raw"), ToggleMode),
             new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent)
             { RightMargin = UI.Dp(_context, 8) });
@@ -329,7 +329,7 @@ internal sealed class ModJsonEditorPage : LinearLayout
         }
 
         body.AddView(CreateText(
-            "Root value is not an object or array. Switch to Raw mode to edit it.",
+            L10nTool.T("Root value is not an object or array. Switch to Raw mode to edit it."),
             13, LauncherTheme.TextSecondaryHex));
     }
 
@@ -362,7 +362,7 @@ internal sealed class ModJsonEditorPage : LinearLayout
         {
             if (_tree is not null && !_tree.TryValidateNumbers(out string error))
             {
-                ShowError("Invalid number", error);
+                ShowError(L10nTool.T("Invalid number"), error);
                 return;
             }
 
@@ -377,7 +377,7 @@ internal sealed class ModJsonEditorPage : LinearLayout
             }
             catch (Exception ex)
             {
-                ShowError("Invalid JSON", ex.Message);
+                ShowError(L10nTool.T("Invalid JSON"), ex.Message);
                 return;
             }
 
@@ -399,7 +399,7 @@ internal sealed class ModJsonEditorPage : LinearLayout
             }
             catch (Exception ex)
             {
-                ShowError("Invalid JSON", ex.Message);
+                ShowError(L10nTool.T("Invalid JSON"), ex.Message);
                 return;
             }
 
@@ -409,7 +409,7 @@ internal sealed class ModJsonEditorPage : LinearLayout
         {
             if (_tree is not null && !_tree.TryValidateNumbers(out string error))
             {
-                ShowError("Invalid number", error);
+                ShowError(L10nTool.T("Invalid number"), error);
                 return;
             }
 
@@ -424,7 +424,7 @@ internal sealed class ModJsonEditorPage : LinearLayout
         }
         catch (Exception ex)
         {
-            ErrorDialogTool.Show(ex, "Failed to save " + Path.GetFileName(_filePath));
+            ErrorDialogTool.Show(ex, L10nTool.T("Failed to save ") + Path.GetFileName(_filePath));
             return;
         }
 
@@ -437,17 +437,17 @@ internal sealed class ModJsonEditorPage : LinearLayout
         new MaterialAlertDialogBuilder(_context)
             .SetTitle(title)
             .SetMessage(message)
-            .SetPositiveButton("OK", (s, e) => { })
+            .SetPositiveButton(L10nTool.T("OK"), (s, e) => { })
             .Show();
     }
 
     void ConfirmDiscard(Action onDiscard)
     {
         new MaterialAlertDialogBuilder(_context)
-            .SetTitle("Discard changes?")
-            .SetMessage("This file has unsaved changes.")
-            .SetPositiveButton("Discard", (s, e) => onDiscard())
-            .SetNegativeButton("Cancel", (s, e) => { })
+            .SetTitle(L10nTool.T("Discard changes?"))
+            .SetMessage(L10nTool.T("This file has unsaved changes."))
+            .SetPositiveButton(L10nTool.T("Discard"), (s, e) => onDiscard())
+            .SetNegativeButton(L10nTool.T("Cancel"), (s, e) => { })
             .Show();
     }
 

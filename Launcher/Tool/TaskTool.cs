@@ -22,7 +22,7 @@ internal static class TaskTool
         {
             Console.WriteLine("Warn!!, current task is still running, please wait");
             InstallDebug.Log("task: busy, request dropped");
-            ToastNotifyTool.Notify("Please wait, another task is still running");
+            ToastNotifyTool.Notify(L10nTool.T("Please wait, another task is still running"));
             return;
         }
 

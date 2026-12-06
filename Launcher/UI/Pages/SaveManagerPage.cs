@@ -29,7 +29,7 @@ internal sealed class SaveManagerPage : LinearLayout
             ViewGroup.LayoutParams.MatchParent,
             ViewGroup.LayoutParams.MatchParent);
 
-        var header = new PageHeader(context, "Saves");
+        var header = new PageHeader(context, L10nTool.T("Saves"));
         header.Actions.AddView(CreateImportButton(context));
         AddView(header, new LayoutParams(
             ViewGroup.LayoutParams.MatchParent,
@@ -86,7 +86,7 @@ internal sealed class SaveManagerPage : LinearLayout
         button.SetColorFilter(LauncherTheme.Parse(LauncherTheme.HeaderTextHex));
         button.Background = UI.CreateRippleDrawable(
             context, LauncherTheme.HeaderPillHex, 20);
-        button.ContentDescription = "Import save";
+        button.ContentDescription = L10nTool.T("Import save");
         button.SetPadding(
             UI.Dp(context, 10), UI.Dp(context, 10),
             UI.Dp(context, 10), UI.Dp(context, 10));
@@ -157,7 +157,8 @@ internal sealed class SaveManagerPage : LinearLayout
 
             var date = new TextView(context)
             {
-                Text = $"Day {save.Day} · {SeasonNames[save.Season]} · Year {save.Year}"
+                Text = string.Format(L10nTool.T("Day {0} · {1} · Year {2}"),
+                    save.Day, L10nTool.T(SeasonNames[save.Season]), save.Year)
             };
             date.SetTextSize(ComplexUnitType.Sp, 13);
             date.SetTextColor(seasonColor);
@@ -210,7 +211,7 @@ internal sealed class SaveManagerPage : LinearLayout
 
         var export = new TextView(context)
         {
-            Text = "Export",
+            Text = L10nTool.T("Export"),
             Gravity = GravityFlags.Center,
             Clickable = true,
             Focusable = true
@@ -401,7 +402,8 @@ internal sealed class SaveManagerPage : LinearLayout
     static string FormatPlayTime(long milliseconds)
     {
         var time = TimeSpan.FromMilliseconds(milliseconds);
-        return $"{(long)time.TotalDays}d {time.Hours}h {time.Minutes}m {time.Seconds}s";
+        return string.Format(L10nTool.T("{0}d {1}h {2}m {3}s"),
+            (long)time.TotalDays, time.Hours, time.Minutes, time.Seconds);
     }
 
     static LinearLayout CreateEmptyView(Context context)
@@ -409,7 +411,7 @@ internal sealed class SaveManagerPage : LinearLayout
         var empty = new LinearLayout(context) { Orientation = Orientation.Vertical };
         empty.SetGravity(GravityFlags.Center);
 
-        var title = new TextView(context) { Text = "No saves found." };
+        var title = new TextView(context) { Text = L10nTool.T("No saves found.") };
         title.SetTextSize(ComplexUnitType.Sp, 16);
         title.SetTextColor(LauncherTheme.Parse(LauncherTheme.TextPrimaryHex));
         title.SetTypeface(LauncherTheme.TitleTypeface, TypefaceStyle.Normal);
@@ -418,7 +420,7 @@ internal sealed class SaveManagerPage : LinearLayout
 
         var hint = new TextView(context)
         {
-            Text = "Tap + to import a save (.zip / .rar)."
+            Text = L10nTool.T("Tap + to import a save (.zip / .rar).")
         };
         hint.SetTextSize(ComplexUnitType.Sp, 13);
         hint.SetTextColor(LauncherTheme.Parse(LauncherTheme.TextSecondaryHex));

@@ -7,10 +7,12 @@ namespace Launcher.Tool;
 internal class DialogTool
 {
     internal static void Show(string title, string msg,
-        string buttonOKName = "OK",
-        string buttonCancelName = "Cancel",
+        string buttonOKName = null,
+        string buttonCancelName = null,
         Action onClickYes = null, Action onClickCancel = null)
     {
+        buttonOKName ??= L10nTool.T("OK");
+        buttonCancelName ??= L10nTool.T("Cancel");
         TaskTool.RunMainThread(() =>
         {
             // MaterialAlertDialogBuilder เพื่อให้ dialog ใช้สีพื้นตามธีม launcher

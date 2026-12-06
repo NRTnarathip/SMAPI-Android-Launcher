@@ -81,7 +81,7 @@ internal sealed class BusyDialog : Dialog
         _error.Visibility = ViewStates.Gone;
         _card.AddView(_error);
 
-        _hint = new TextView(activity) { Text = "Tap anywhere to close" };
+        _hint = new TextView(activity) { Text = L10nTool.T("Tap anywhere to close") };
         _hint.SetTextSize(ComplexUnitType.Sp, 12);
         _hint.SetTextColor(LauncherTheme.Parse(LauncherTheme.TextSecondaryHex));
         _hint.SetPadding(0, UI.Dp(activity, 10), 0, 0);
@@ -134,7 +134,7 @@ internal sealed class BusyDialog : Dialog
     /// <summary>สถานะล้มเหลว: ค้างไว้จนกว่าผู้ใช้จะแตะจอ</summary>
     public void ShowFailed(string message)
     {
-        _title.Text = "Failed";
+        _title.Text = L10nTool.T("Failed");
         _title.SetTextColor(LauncherTheme.Parse(LauncherTheme.StatusErrorTextHex));
         _bar.Visibility = ViewStates.Gone;
 
