@@ -71,9 +71,6 @@ internal sealed class SocialSection : LinearLayout
         {
             (Resource.Drawable.ic_contact_discord, L10nTool.T("SMAPI Thailand & Global"), "discord.gg/cHPWYe2RYb",
                 "https://discord.gg/cHPWYe2RYb"),
-            (Resource.Drawable.ic_contact_qq, L10nTool.T("Stardew Valley QQ Channel"),
-                L10nTool.T("Tap the link to join the Tencent Channel [Stardew Valley]"),
-                "https://pd.qq.com/s/1x1pjsj1ss?b=9"),
             (GithubIcon, L10nTool.T("GitHub SMAPI Launcher"),
                 "github.com/NRTnarathip/SMAPI-Android-Launcher",
                 "https://github.com/NRTnarathip/SMAPI-Android-Launcher"),
