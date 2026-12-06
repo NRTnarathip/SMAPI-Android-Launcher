@@ -27,7 +27,7 @@ public class GameInfoCard : InfoCard
     {
         var installed = GameApkTool.IsInstalled;
 
-        var status = AddHeader(L10nTool.T("Launcher & Game"));
+        var status = AddHeader("Launcher & Game");
         SetStatus(status, installed, L10nTool.T("Installed"), L10nTool.T("Missing"));
         _newVersionBadge = AddHeaderBadge(status);
         _newVersionBadge.Text = L10nTool.T("New Version");
@@ -38,13 +38,13 @@ public class GameInfoCard : InfoCard
 
         AddDivider();
 
-        AddRow(L10nTool.T("Launcher Version"), AppInfo.VersionString);
-        AddRow(L10nTool.T("Launcher Build Code"), AppInfo.BuildString);
-        AddRow(L10nTool.T("Launcher Build Date"), GetLauncherBuildDateText());
-        _latestVersion = AddRow(L10nTool.T("Launcher Latest Version"));
-        AddRow(L10nTool.T("Game Version"), GameApkTool.CurrentGameVersion.ToString());
-        AddRow(L10nTool.T("Minimum Requirements Version"), GameApkTool.SupportMinimumGameVersion.ToString());
-        AddRow(L10nTool.T("Verify"), GetVerifyText(installed));
+        AddRow("Launcher Version", AppInfo.VersionString);
+        AddRow("Launcher Build Code", AppInfo.BuildString);
+        AddRow("Launcher Build Date", GetLauncherBuildDateText());
+        _latestVersion = AddRow("Launcher Latest Version");
+        AddRow("Game Version", GameApkTool.CurrentGameVersion.ToString());
+        AddRow("Minimum Requirements Version", GameApkTool.SupportMinimumGameVersion.ToString());
+        AddRow("Verify", GetVerifyText(installed));
 
         _actions = new ActionFlowRow(Context);
         _actions.SetPadding(0, UI.Dp(Context, 8), 0, 0);
@@ -107,7 +107,7 @@ public class GameInfoCard : InfoCard
             if (latest == null)
             {
                 SetState(UpdateState.Idle);
-                Toast.MakeText(Context, L10nTool.T("Failed to check update"), ToastLength.Short)?.Show();
+                Toast.MakeText(Context, "Failed to check update", ToastLength.Short)?.Show();
                 return;
             }
 
@@ -118,7 +118,7 @@ public class GameInfoCard : InfoCard
         {
             Console.WriteLine("Check launcher update failed: " + ex);
             SetState(UpdateState.Idle);
-            Toast.MakeText(Context, L10nTool.T("Failed to check update"), ToastLength.Short)?.Show();
+            Toast.MakeText(Context, "Failed to check update", ToastLength.Short)?.Show();
         }
     }
 
@@ -130,7 +130,7 @@ public class GameInfoCard : InfoCard
         }
         catch (Exception)
         {
-            Toast.MakeText(Context, L10nTool.T("No app can open this link"), ToastLength.Short)?.Show();
+            Toast.MakeText(Context, "No app can open this link", ToastLength.Short)?.Show();
         }
     }
 
@@ -180,12 +180,12 @@ public class GameInfoCard : InfoCard
     static string GetVerifyText(bool installed)
     {
         if (installed)
-            return L10nTool.T("Installed From ") + GameApkTool.GameInstalledFromStoreName;
+            return "Installed From " + GameApkTool.GameInstalledFromStoreName;
 
         if (GameApkTool.CurrentPackageInfo != null)
-            return string.Format(L10nTool.T("Please Download Game Official From {0}"), GameApkTool.GameInstalledFromStoreName);
+            return string.Format("Please Download Game Official From {0}", GameApkTool.GameInstalledFromStoreName);
 
-        return L10nTool.T("Please Download Game Official From Play Store Or Galaxy Store");
+        return "Please Download Game Official From Play Store Or Galaxy Store";
     }
 
     static string GetLauncherBuildDateText()

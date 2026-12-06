@@ -38,7 +38,7 @@ internal static class ModInstaller
     {
         if (SMAPIInstaller.IsInstalled is false)
         {
-            ToastNotifyTool.Notify(L10nTool.T("Can't check mod, please install SMAPI first!!"));
+            ToastNotifyTool.Notify("Can't check mod, please install SMAPI first!!");
             return false;
         }
 
@@ -46,7 +46,7 @@ internal static class ModInstaller
         var minGameVersion = GetMinGameVersion(manifest);
         if (minGameVersion != null && minGameVersion < new Version(1, 6, 0))
         {
-            ToastNotifyTool.Notify(L10nTool.T("Not support for game version 1.6"));
+            ToastNotifyTool.Notify("Not support for game version 1.6");
             return false;
         }
 
@@ -54,7 +54,7 @@ internal static class ModInstaller
         var minSMAPIVersion = GetMinSMAPIVersion(manifest);
         if (minSMAPIVersion != null & minSMAPIVersion < new Version(4, 0, 0))
         {
-            ToastNotifyTool.Notify(L10nTool.T("Not support for game version 1.6"));
+            ToastNotifyTool.Notify("Not support for game version 1.6");
             return false;
         }
 
@@ -97,7 +97,7 @@ internal static class ModInstaller
     static void InstallModZips(List<string> files, Action onInstalledCallback)
     {
         InstallDebug.Log($"install: starting {files.Count} file(s)");
-        TaskTool.SetTitle(L10nTool.T("Installing Mods"));
+        TaskTool.SetTitle("Installing Mods");
         var results = new List<ModInstallResult>();
         var failures = new List<string>();
 
@@ -118,7 +118,7 @@ internal static class ModInstaller
             {
                 failures.Add($"{fileName}: {ex.Message}");
                 InstallDebug.Log($"install: failed {fileName}: {ex.GetType().Name}: {ex.Message}");
-                TaskTool.NewLine(L10nTool.T("Failed: ") + ex.Message);
+                TaskTool.NewLine("Failed: " + ex.Message);
             }
             finally
             {
@@ -128,7 +128,7 @@ internal static class ModInstaller
         }
 
         TaskTool.SetProgress(100);
-        TaskTool.NewLine(string.Format(L10nTool.T("Done: {0} installed, {1} failed"),
+        TaskTool.NewLine(string.Format("Done: {0} installed, {1} failed",
                 results.Count, failures.Count));
         InstallDebug.Log($"install: done, {results.Count} installed, {failures.Count} failed");
         foreach (var failure in failures)
@@ -148,7 +148,7 @@ internal static class ModInstaller
     {
         var ext = Path.GetExtension(filePath).ToLowerInvariant();
         if (ext is not (".rar" or ".zip"))
-            throw new Exception(L10nTool.T("Unsupported file type: ") + Path.GetExtension(filePath));
+            throw new Exception("Unsupported file type: " + Path.GetExtension(filePath));
 
         var staging = Path.Combine(Application.Context.CacheDir.AbsolutePath, "mod_install");
         if (Directory.Exists(staging))
@@ -163,7 +163,7 @@ internal static class ModInstaller
             var manifestFiles = new List<string>();
             ModTool.FindManifestFile(staging, manifestFiles);
             if (manifestFiles.Count == 0)
-                throw new Exception(L10nTool.T("Not found manifest.json"));
+                throw new Exception("Not found manifest.json");
 
             // mod pack: หลาย manifest ใน archive เดียวกันนับเป็นหลายม็อด
             var archiveName = Path.GetFileNameWithoutExtension(filePath);

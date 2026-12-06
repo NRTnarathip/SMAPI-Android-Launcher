@@ -75,17 +75,17 @@ internal static class GameCloner
         bool isNeedCloenGame = clonerState.IsNeedToCloneGame();
 
         TaskTool.NewLine(isNeedCloenGame
-            ? L10nTool.T("Game files need an update, this may take a minute")
-            : L10nTool.T("Game files are up to date"));
+            ? "Game files need an update, this may take a minute"
+            : "Game files are up to date");
 
         //clone each section
         if (isNeedCloenGame)
         {
-            TaskTool.NewLine(L10nTool.T("Copying game assets"));
+            TaskTool.NewLine("Copying game assets");
             GameAssetManager.VerifyAssets();
-            TaskTool.NewLine(L10nTool.T("Copying game assemblies"));
+            TaskTool.NewLine("Copying game assemblies");
             GameAssemblyManager.VerifyAssemblies();
-            TaskTool.NewLine(L10nTool.T("Copying native libraries"));
+            TaskTool.NewLine("Copying native libraries");
             GameAssemblyManager.VerifyLibs();
         }
 
@@ -95,7 +95,7 @@ internal static class GameCloner
         //Rewrite StardewValley.dll
         if (isNeedCloenGame)
         {
-            TaskTool.NewLine(L10nTool.T("Patching StardewValley.dll"));
+            TaskTool.NewLine("Patching StardewValley.dll");
             using (var stardewAssemblyStream = File.Open(GameAssemblyManager.StardewValleyFilePath,
                 FileMode.Open, FileAccess.ReadWrite))
             {
@@ -103,7 +103,7 @@ internal static class GameCloner
                 StardewGameRewriter.Rewrite(stardewAssemblyDef);
                 StardewAudioRewriter.Rewrite(stardewAssemblyDef);
 
-                TaskTool.NewLine(L10nTool.T("Saving patched assembly"));
+                TaskTool.NewLine("Saving patched assembly");
                 stardewAssemblyDef.Write();
             }
 
@@ -117,7 +117,7 @@ internal static class GameCloner
         {
             clonerState.MarkCloenGameDone();
             clonerState.SaveToFile();
-            TaskTool.NewLine(L10nTool.T("Game files ready"));
+            TaskTool.NewLine("Game files ready");
         }
     }
 }

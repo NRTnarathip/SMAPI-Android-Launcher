@@ -191,7 +191,7 @@ public class LauncherActivity : AppCompatActivity
         //check if 32bit not support
         if (IsDeviceSupport is false)
         {
-            ToastNotifyTool.Notify(L10nTool.T("Not support on device 32bit"));
+            ToastNotifyTool.Notify("Not support on device 32bit");
             Finish();
             return;
         }
@@ -470,7 +470,7 @@ public class LauncherActivity : AppCompatActivity
     {
         try
         {
-            TaskTool.NewLine(L10nTool.T("Checking game version"));
+            TaskTool.NewLine("Checking game version");
             if (GameApkTool.IsGameVersionSupport is false)
             {
                 TaskTool.Fail(L10nTool.T("Game version ") + GameApkTool.CurrentGameVersion
@@ -478,7 +478,7 @@ public class LauncherActivity : AppCompatActivity
                 return;
             }
 
-            TaskTool.NewLine(L10nTool.T("Checking SMAPI installation"));
+            TaskTool.NewLine("Checking SMAPI installation");
             if (SMAPIInstaller.IsInstalled is false)
             {
                 TaskTool.Fail(L10nTool.T("SMAPI is not installed. Install SMAPI from the SMAPI card first."));
@@ -487,7 +487,7 @@ public class LauncherActivity : AppCompatActivity
 
             GameCloner.Setup();
 
-            TaskTool.NewLine(L10nTool.T("Launching game..."));
+            TaskTool.NewLine("Launching game...");
             StartSMAPIActivity(launcherActivity);
         }
         catch (Exception ex)

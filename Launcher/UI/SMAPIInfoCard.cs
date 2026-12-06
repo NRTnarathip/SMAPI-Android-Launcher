@@ -41,10 +41,10 @@ public class SMAPIInfoCard : InfoCard
 
         AddDivider();
 
-        _currentVersion = AddRow(L10nTool.T("Installed Version"));
-        _gitLatestVersion = AddRow(L10nTool.T("Download Latest Version"));
-        _buildCode = AddRow(L10nTool.T("Build Code"));
-        _buildDate = AddRow(L10nTool.T("Build Date"));
+        _currentVersion = AddRow("Installed Version");
+        _gitLatestVersion = AddRow("Download Latest Version");
+        _buildCode = AddRow("Build Code");
+        _buildDate = AddRow("Build Date");
 
         // ปุ่มอาจยาวขึ้นตามภาษา (เช่น ญี่ปุ่น): ใช้ ActionFlowRow ให้ตัดบรรทัดเองแทน LinearLayout
         var actions = new ActionFlowRow(Context);
@@ -147,7 +147,7 @@ public class SMAPIInfoCard : InfoCard
         {
             Console.WriteLine("Check SMAPI update failed: " + ex);
             SetUpdateState(UpdateState.Idle);
-            Toast.MakeText(Context, L10nTool.T("Failed to check update"), ToastLength.Short)?.Show();
+            Toast.MakeText(Context, "Failed to check update", ToastLength.Short)?.Show();
         }
     }
 
@@ -203,7 +203,7 @@ public class SMAPIInfoCard : InfoCard
         }
         catch (Exception)
         {
-            Toast.MakeText(Context, L10nTool.T("No app can open this link"), ToastLength.Short)?.Show();
+            Toast.MakeText(Context, "No app can open this link", ToastLength.Short)?.Show();
         }
     }
 

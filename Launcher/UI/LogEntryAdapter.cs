@@ -99,7 +99,7 @@ internal sealed class LogEntryAdapter : RecyclerView.Adapter
         foreach (var name in line)
         {
             string modName = name; // capture ต่อ loop รอบ
-            menu.AddItem(Resource.Drawable.ic_nav_mods, L10nTool.T("Mod: ") + modName, null,
+            menu.AddItem(Resource.Drawable.ic_nav_mods, "Mod: " + modName, null,
                 () => OnModClick(modName));
         }
         menu.Show(text);

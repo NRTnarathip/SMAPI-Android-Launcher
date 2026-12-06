@@ -29,7 +29,7 @@ internal sealed class JsonTreeEditor : LinearLayout
 
     private enum ValueKind { Text, Number, Bool, Object, Array }
 
-    private static readonly string[] KindNames = { L10nTool.T("Text"), L10nTool.T("Number"), L10nTool.T("True / False"), L10nTool.T("Object"), L10nTool.T("Array") };
+    private static readonly string[] KindNames = { "Text", "Number", "True / False", "Object", "Array" };
 
     private sealed class NumberField
     {
@@ -106,7 +106,7 @@ internal sealed class JsonTreeEditor : LinearLayout
                 AddArrayChildren(this, array, "");
                 break;
             default:
-                AddInfo(L10nTool.T("Root value is not an object or array. Switch to Raw mode to edit it."));
+                AddInfo("Root value is not an object or array. Switch to Raw mode to edit it.");
                 break;
         }
     }
@@ -123,7 +123,7 @@ internal sealed class JsonTreeEditor : LinearLayout
                 () => ShowRenameDialog(obj, key));
         }
 
-        AddAddButton(parent, L10nTool.T("+ Add key"), () => ShowAddDialog(obj, false));
+        AddAddButton(parent, "+ Add key", () => ShowAddDialog(obj, false));
     }
 
     void AddArrayChildren(LinearLayout parent, JArray array, string path)
@@ -136,7 +136,7 @@ internal sealed class JsonTreeEditor : LinearLayout
                 () => DeleteArrayItem(array, index), null);   // array item ไม่มี key ให้ rename
         }
 
-        AddAddButton(parent, L10nTool.T("+ Add item"), () => ShowAddDialog(array, true));
+        AddAddButton(parent, "+ Add item", () => ShowAddDialog(array, true));
     }
 
     void AddNode(LinearLayout parent, JToken token, string label, string path,
@@ -416,7 +416,7 @@ internal sealed class JsonTreeEditor : LinearLayout
             var menu = new AnchoredMenu(_context);
             if (rename is not null)
             {
-                menu.AddItem(Resource.Drawable.ic_edit, L10nTool.T("Rename"), null, rename);
+                menu.AddItem(Resource.Drawable.ic_edit, "Rename", null, rename);
                 menu.AddDivider();
             }
 
@@ -445,14 +445,14 @@ internal sealed class JsonTreeEditor : LinearLayout
             ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
 
         new MaterialAlertDialogBuilder(_context)
-            .SetTitle(L10nTool.T("Rename key"))
+            .SetTitle("Rename key")
             .SetView(box)
-            .SetPositiveButton(L10nTool.T("Rename"), (s, e) =>
+            .SetPositiveButton("Rename", (s, e) =>
             {
                 string newKey = (input.Text ?? "").Trim();
                 if (newKey.Length == 0)
                 {
-                    Toast.MakeText(_context, L10nTool.T("Key cannot be empty"), ToastLength.Short).Show();
+                    Toast.MakeText(_context, "Key cannot be empty", ToastLength.Short).Show();
                     return;
                 }
 
@@ -461,7 +461,7 @@ internal sealed class JsonTreeEditor : LinearLayout
 
                 if (owner.ContainsKey(newKey))
                 {
-                    Toast.MakeText(_context, L10nTool.T("Key already exists"), ToastLength.Short).Show();
+                    Toast.MakeText(_context, "Key already exists", ToastLength.Short).Show();
                     return;
                 }
 
@@ -518,7 +518,7 @@ internal sealed class JsonTreeEditor : LinearLayout
         snackbar.SetTextColor(LauncherTheme.Parse(LauncherTheme.TextPrimaryHex));
         snackbar.SetActionTextColor(
             LauncherTheme.Parse(LauncherTheme.AccentHex).ToArgb());
-        snackbar.SetAction(L10nTool.T("Undo"), v => undo());
+        snackbar.SetAction("Undo", v => undo());
         snackbar.Show();
     }
 
@@ -534,7 +534,7 @@ internal sealed class JsonTreeEditor : LinearLayout
         EditText keyInput = null;
         if (!isArray)
         {
-            keyInput = new EditText(_context) { Hint = L10nTool.T("Key") };
+            keyInput = new EditText(_context) { Hint = "Key" };
             keyInput.SetSingleLine(true);
             keyInput.SetTextSize(ComplexUnitType.Sp, 14);
             keyInput.SetTextColor(LauncherTheme.Parse(LauncherTheme.TextPrimaryHex));
@@ -552,9 +552,9 @@ internal sealed class JsonTreeEditor : LinearLayout
         { TopMargin = UI.Dp(_context, 8) });
 
         new MaterialAlertDialogBuilder(_context)
-            .SetTitle(isArray ? L10nTool.T("Add item") : L10nTool.T("Add key"))
+            .SetTitle(isArray ? "Add item" : "Add key")
             .SetView(box)
-            .SetPositiveButton(L10nTool.T("Add"), (s, e) =>
+            .SetPositiveButton("Add", (s, e) =>
             {
                 var kind = (ValueKind)spinner.SelectedItemPosition;
 
@@ -568,14 +568,14 @@ internal sealed class JsonTreeEditor : LinearLayout
                 string key = (keyInput.Text ?? "").Trim();
                 if (key.Length == 0)
                 {
-                    Toast.MakeText(_context, L10nTool.T("Key cannot be empty"), ToastLength.Short).Show();
+                    Toast.MakeText(_context, "Key cannot be empty", ToastLength.Short).Show();
                     return;
                 }
 
                 var obj = (JObject)container;
                 if (obj.ContainsKey(key))
                 {
-                    Toast.MakeText(_context, L10nTool.T("Key already exists"), ToastLength.Short).Show();
+                    Toast.MakeText(_context, "Key already exists", ToastLength.Short).Show();
                     return;
                 }
 

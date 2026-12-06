@@ -67,12 +67,12 @@ internal sealed class LogPage : LinearLayout
         var header = new PageHeader(context, L10nTool.T("Log"));
 
         var reloadButton = CreateHeaderButton(context, Resource.Drawable.ic_refresh,
-            LauncherTheme.HeaderTextHex, L10nTool.T("Reload log"));
+            LauncherTheme.HeaderTextHex, "Reload log");
         reloadButton.Click += (s, e) => Reload();
         header.Actions.AddView(reloadButton);
 
         var shareButton = CreateHeaderButton(context, Resource.Drawable.ic_share,
-            LauncherTheme.HeaderTextHex, L10nTool.T("Share log"));
+            LauncherTheme.HeaderTextHex, "Share log");
         shareButton.Click += (s, e) => SmapiLogTool.ShareLog();
         header.Actions.AddView(shareButton);
 
@@ -326,7 +326,7 @@ internal sealed class LogPage : LinearLayout
 
         if (File.Exists(path) is false)
         {
-            _metaText.Text = L10nTool.T("No SMAPI log found");
+            _metaText.Text = "No SMAPI log found";
             _emptyDetailText = path;
             _page = 0;
             RefreshView(scrollToTop: false);
@@ -348,7 +348,7 @@ internal sealed class LogPage : LinearLayout
         }
         catch (Exception ex)
         {
-            _metaText.Text = L10nTool.T("Failed to read log");
+            _metaText.Text = "Failed to read log";
             _emptyDetailText = ex.Message;
         }
 
@@ -431,15 +431,15 @@ internal sealed class LogPage : LinearLayout
         if (_allLines.Count == 0)
         {
             _emptyTitle.Text = _emptyDetailText.StartsWith("/")
-                ? L10nTool.T("No log file yet.")
-                : L10nTool.T("Failed to read log");
-            _emptyHint.Text = L10nTool.T("Launch the game once to generate a log.");
+                ? "No log file yet."
+                : "Failed to read log";
+            _emptyHint.Text = "Launch the game once to generate a log.";
             _emptyDetail.Text = _emptyDetailText;
             return;
         }
 
-        _emptyTitle.Text = L10nTool.T("No lines match the filters.");
-        _emptyHint.Text = L10nTool.T("Enable more log levels above.");
+        _emptyTitle.Text = "No lines match the filters.";
+        _emptyHint.Text = "Enable more log levels above.";
         _emptyDetail.Text = "";
     }
 

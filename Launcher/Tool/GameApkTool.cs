@@ -77,7 +77,7 @@ internal static class GameApkTool
             }
             catch (Exception ex)
             {
-                ErrorDialogTool.Show(ex, L10nTool.T("Error try to get Arm64ApkPath"));
+                ErrorDialogTool.Show(ex, "Error try to get Arm64ApkPath");
                 return null;
             }
         }
@@ -101,7 +101,7 @@ internal static class GameApkTool
             }
             catch (Exception ex)
             {
-                ErrorDialogTool.Show(ex, L10nTool.T("Error try to get ContentApkPath"));
+                ErrorDialogTool.Show(ex, "Error try to get ContentApkPath");
                 return null;
             }
         }

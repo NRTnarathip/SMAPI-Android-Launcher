@@ -102,7 +102,7 @@ internal static class FileTool
         var dest = Path.GetFullPath(Path.Combine(root, relativePath.Replace('\\', '/')));
 
         if (dest.StartsWith(rootFull, StringComparison.Ordinal) is false)
-            throw new InvalidDataException(L10nTool.T("Unsafe archive entry: ") + relativePath);
+            throw new InvalidDataException("Unsafe archive entry: " + relativePath);
 
         return dest;
     }
@@ -132,7 +132,7 @@ internal static class FileTool
             intent.SetDataAndType(Android.Net.Uri.Parse(uriString), DocumentsContract.Document.MimeTypeDir);
 
             //ready
-            Intent chooser = Intent.CreateChooser(intent, L10nTool.T("Choose an app to open this file"));
+            Intent chooser = Intent.CreateChooser(intent, "Choose an app to open this file");
             chooser.AddFlags(ActivityFlags.NewTask);
 
             Application.Context.StartActivity(chooser);

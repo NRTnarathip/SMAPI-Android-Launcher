@@ -59,7 +59,7 @@ internal static class SmapiLogTool
         {
             try
             {
-                TaskTool.SetTitle(L10nTool.T("SMAPI Log Uploading..."));
+                TaskTool.SetTitle("SMAPI Log Uploading...");
                 await UploadLogAsync();
             }
             catch (Exception ex)
@@ -83,7 +83,7 @@ internal static class SmapiLogTool
         string logFilePath = GetLogFilePath();
         if (File.Exists(logFilePath) is false)
         {
-            ErrorDialogTool.Show(new Exception(string.Format(L10nTool.T("Not found file {0}"), logFilePath)), L10nTool.T("SMAPI Log Error"));
+            ErrorDialogTool.Show(new Exception(string.Format("Not found file {0}", logFilePath)), "SMAPI Log Error");
             return;
         }
 
@@ -106,7 +106,7 @@ internal static class SmapiLogTool
         var fileSize = new FileInfo(logFilePath).Length / 1024f;
         TaskTool.NewLine($"file size: {fileSize:F2}kb");
 
-        TaskTool.NewLine(L10nTool.T("please wait for uploading.."));
+        TaskTool.NewLine("please wait for uploading..");
         var response = await client.PostHTTPRequestAsync(SmapiLogUrl, new()
         {
             { "input", logStringContent }
@@ -115,7 +115,7 @@ internal static class SmapiLogTool
 
         if (response.IsSuccessStatusCode is false)
         {
-            DialogTool.Show(L10nTool.T("SMAPI Log Parser"), $"respond error code: {response.StatusCode}");
+            DialogTool.Show("SMAPI Log Parser", $"respond error code: {response.StatusCode}");
             return;
         }
 
@@ -132,16 +132,16 @@ internal static class SmapiLogTool
         await Clipboard.SetTextAsync("");
 
         var clipboardString = new StringBuilder();
-        clipboardString.AppendLine(L10nTool.T("### SMAPI Log Latest"));
+        clipboardString.AppendLine("### SMAPI Log Latest");
         clipboardString.AppendLine($"> ## [Click Link Log Here]({logUrl})");
-        clipboardString.AppendLine(L10nTool.T("### Current App Info"));
+        clipboardString.AppendLine("### Current App Info");
         clipboardString.AppendLine($"> Game {GameApkTool.CurrentGameVersion}");
         var appBuildCode = ApkTool.LauncherBuildCode;
         clipboardString.AppendLine($"> Launcher {ApkTool.AppVersion} - {appBuildCode}");
         clipboardString.AppendLine($"> SMAPI {SMAPIInstaller.GetCurrentVersion()} - {SMAPIInstaller.GetBuildCode()}");
 
         await Clipboard.SetTextAsync(clipboardString.ToString());
-        DialogTool.Show(L10nTool.T("SMAPI Log Parser"),
+        DialogTool.Show("SMAPI Log Parser",
             reused
                 ? $"log unchanged since last share, reused link {logUrl}"
                 : $"uploaded link {logUrl}" +

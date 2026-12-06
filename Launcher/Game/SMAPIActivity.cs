@@ -120,7 +120,7 @@ public class SMAPIActivity : AndroidGameActivity
         var err = StartGameWithSMAPI();
         if (err != null)
         {
-            ToastNotifyTool.Notify(L10nTool.T("error try run SMAPI: ") + err.ToString());
+            ToastNotifyTool.Notify("error try run SMAPI: " + err.ToString());
             ErrorDialogTool.Show(err);
         }
     }
@@ -335,7 +335,7 @@ public class SMAPIActivity : AndroidGameActivity
             if (File.Exists(smapiFilePath) == false)
             {
                 Console.WriteLine("error StardewModdingAPI.dll file not found");
-                exOut = new Exception(string.Format(L10nTool.T("Error file: {0} not found"), smapiFilePath));
+                exOut = new Exception(string.Format("Error file: {0} not found", smapiFilePath));
             }
 
             var smapi = Assembly.LoadFrom(smapiFilePath);

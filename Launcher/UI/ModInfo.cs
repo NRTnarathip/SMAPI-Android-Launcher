@@ -6,8 +6,8 @@ namespace Launcher.UI;
 
 public class ModInfo
 {
-    public string NameUIText = L10nTool.T("Unknown");
-    public string VersionUIText = L10nTool.T("Unknown");
+    public string NameUIText = "Unknown";
+    public string VersionUIText = "Unknown";
 
     public readonly string modName = "unknow";
     public readonly string modVersion = "unknow";
@@ -61,7 +61,7 @@ public class ModInfo
             var newPath = Path.Combine(parent, newName);
 
             if (Directory.Exists(newPath))
-                throw new IOException(string.Format(L10nTool.T("Target already exists: {0}"), newPath));
+                throw new IOException(string.Format("Target already exists: {0}", newPath));
 
             Directory.Move(oldPath, newPath);
 
@@ -70,7 +70,7 @@ public class ModInfo
         }
         catch (Exception ex)
         {
-            ErrorDialogTool.Show(ex, L10nTool.T("Error try set mod active: ") + modFolderPath);
+            ErrorDialogTool.Show(ex, "Error try set mod active: " + modFolderPath);
         }
     }
 
@@ -117,15 +117,15 @@ public class ModInfo
             this.modVersion = manifest["Version"]?.ToString();
 
             this.NameUIText = modName;
-            this.VersionUIText = string.Format(L10nTool.T("Version: {0}"), modVersion);
+            this.VersionUIText = string.Format("Version: {0}", modVersion);
         }
         catch (Exception ex)
         {
-            ErrorDialogTool.Show(ex, L10nTool.T("Error try parser mod folder path: ") + this.modFolderPath);
+            ErrorDialogTool.Show(ex, "Error try parser mod folder path: " + this.modFolderPath);
         }
 
         this.NameUIText = modName;
-        this.VersionUIText = string.Format(L10nTool.T("Version: {0}"), modVersion);
+        this.VersionUIText = string.Format("Version: {0}", modVersion);
     }
 
 }

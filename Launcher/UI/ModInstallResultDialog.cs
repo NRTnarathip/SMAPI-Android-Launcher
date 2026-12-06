@@ -43,7 +43,7 @@ internal sealed class ModInstallResultDialog : Dialog
 
         var title = new TextView(activity)
         {
-            Text = totalMods == 0 ? L10nTool.T("Install Failed") : totalMods == 1 ? L10nTool.T("Installed Mod") : L10nTool.T("Installed Mods"),
+            Text = totalMods == 0 ? "Install Failed" : totalMods == 1 ? "Installed Mod" : "Installed Mods",
         };
         title.SetTextSize(ComplexUnitType.Sp, 18);
         title.SetTextColor(LauncherTheme.Parse(LauncherTheme.TextPrimaryHex));
@@ -58,7 +58,7 @@ internal sealed class ModInstallResultDialog : Dialog
 
         var summary = $"{Count(results.Count + failures.Count, "file")} · {Count(totalMods, "mod")}";
         if (failures.Count > 0)
-            summary += " · " + string.Format(L10nTool.T("{0} failed"), failures.Count);
+            summary += " · " + string.Format("{0} failed", failures.Count);
         subtitle.Text = summary;
         card.AddView(subtitle);
 
@@ -141,7 +141,7 @@ internal sealed class ModInstallResultDialog : Dialog
 
         if (failures.Count > 0)
         {
-            var header = new TextView(activity) { Text = L10nTool.T("Failed") };
+            var header = new TextView(activity) { Text = "Failed" };
             header.SetTextSize(ComplexUnitType.Sp, 11);
             header.SetTextColor(LauncherTheme.Parse(LauncherTheme.StatusErrorTextHex));
             header.SetTypeface(LauncherTheme.BodyTypeface, TypefaceStyle.Normal);
@@ -195,9 +195,7 @@ internal sealed class ModInstallResultDialog : Dialog
         { TopMargin = topMargin };
     }
 
-    // "1 file" / "{0} files": keys are looked up so each language can pluralise its own way
-    static string Count(int count, string noun) => string.Format(
-        L10nTool.T(count == 1 ? "1 " + noun : "{0} " + noun + "s"), count);
+    static string Count(int count, string noun) => count == 1 ? $"1 {noun}" : $"{count} {noun}s";
 
     public override void Show()
     {

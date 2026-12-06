@@ -139,7 +139,7 @@ internal sealed class ModManagerPage : LinearLayout
             UI.Dp(context, 10), UI.Dp(context, 10),
             UI.Dp(context, 10), UI.Dp(context, 10));
         _searchClear.Visibility = ViewStates.Gone;
-        _searchClear.ContentDescription = L10nTool.T("Clear search");
+        _searchClear.ContentDescription = "Clear search";
         _searchClear.Click += (s, e) => _searchInput.Text = "";
         searchBar.AddView(_searchClear, new LinearLayout.LayoutParams(
             UI.Dp(context, 38), UI.Dp(context, 38)));
@@ -176,7 +176,7 @@ internal sealed class ModManagerPage : LinearLayout
         _emptyText.Gravity = GravityFlags.Center;
         emptyView.AddView(_emptyText);
 
-        _emptyHint = new TextView(context) { Text = L10nTool.T("Tap + to install your first mod.") };
+        _emptyHint = new TextView(context) { Text = "Tap + to install your first mod." };
         _emptyHint.SetTextSize(ComplexUnitType.Sp, 13);
         _emptyHint.SetTextColor(LauncherTheme.Parse(LauncherTheme.TextSecondaryHex));
         _emptyHint.Gravity = GravityFlags.Center;
@@ -294,7 +294,7 @@ internal sealed class ModManagerPage : LinearLayout
         button.Background = UI.CreateRippleDrawable(
             context, LauncherTheme.StatusOkBackgroundHex, LauncherTheme.ChipRadiusDp,
             LauncherTheme.StatusOkTextHex);
-        button.ContentDescription = L10nTool.T("Install mod");
+        button.ContentDescription = "Install mod";
         button.LayoutParameters = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WrapContent,
             ViewGroup.LayoutParams.WrapContent)
@@ -371,9 +371,7 @@ internal sealed class ModManagerPage : LinearLayout
     static bool DefaultDescending(SortMode mode) => mode != SortMode.Name;
 
     string SortMenuTitle(SortMode mode) =>
-        mode == _sortMode
-            ? $"{L10nTool.T(mode.ToString())} {(_sortDescending ? "↓" : "↑")}"
-            : L10nTool.T(mode.ToString());
+        mode == _sortMode ? $"{mode} {(_sortDescending ? "↓" : "↑")}" : mode.ToString();
 
     static SortMode LoadSortMode()
     {
@@ -427,14 +425,14 @@ internal sealed class ModManagerPage : LinearLayout
         bool hasMods = _mods.Count > 0;
         string noMatch = _filter switch
         {
-            FilterEnabled => L10nTool.T("No enabled mods."),
-            FilterDisabled => L10nTool.T("No disabled mods."),
-            _ => string.Format(L10nTool.T("No mods match \"{0}\""), query),
+            FilterEnabled => "No enabled mods.",
+            FilterDisabled => "No disabled mods.",
+            _ => string.Format("No mods match \"{0}\"", query),
         };
         _emptyText.Text = hasMods ? noMatch : L10nTool.T("No mods found.");
         _emptyHint.Text = hasMods
-            ? (query.Length > 0 ? L10nTool.T("Try a different name.") : L10nTool.T("Change the filter."))
-            : L10nTool.T("Tap + to install your first mod.");
+            ? (query.Length > 0 ? "Try a different name." : "Change the filter.")
+            : "Tap + to install your first mod.";
     }
 
     /// <summary>เปลี่ยนโหมดเรียงจากเมนู — เนื้อหาเปลี่ยนลำดับทั้งชุด จึงกลับไปหน้าแรก</summary>
@@ -463,8 +461,7 @@ internal sealed class ModManagerPage : LinearLayout
         };
 
         _visibleMods.Sort((a, b) => _sortDescending ? ascending(b, a) : ascending(a, b));
-        _sortButton.Text = string.Format(L10nTool.T("Sort: {0} {1}"),
-            L10nTool.T(_sortMode.ToString()), _sortDescending ? "↓" : "↑");
+        _sortButton.Text = $"Sort: {_sortMode} {(_sortDescending ? "↓" : "↑")}";
     }
 
     // ===== Paging =====
@@ -617,10 +614,10 @@ internal sealed class ModManagerPage : LinearLayout
         SetModHighlight(anchor, true);
 
         new AnchoredMenu(_context)
-            .AddItem(Resource.Drawable.ic_folder, L10nTool.T("Open Folder"), null, () => OpenModFolder(mod))
-            .AddItem(Resource.Drawable.ic_code, L10nTool.T("Edit manifest.json"), null,
+            .AddItem(Resource.Drawable.ic_folder, "Open Folder", null, () => OpenModFolder(mod))
+            .AddItem(Resource.Drawable.ic_code, "Edit manifest.json", null,
                 () => (_context as LauncherActivity)?.ShowJsonFileEditor(mod.ManifestPath))
-            .AddItem(Resource.Drawable.ic_config, L10nTool.T("Edit JSON Files"), null,
+            .AddItem(Resource.Drawable.ic_config, "Edit JSON Files", null,
                 () => (_context as LauncherActivity)?.ShowModJsonEditor(mod))
             .AddDivider()
             .AddItem(Resource.Drawable.ic_delete, L10nTool.T("Delete"),
@@ -735,15 +732,15 @@ internal sealed class ModManagerPage : LinearLayout
         }
         catch (Exception)
         {
-            Toast.MakeText(_context, L10nTool.T("Failed to open mod folder"), ToastLength.Short)!.Show();
+            Toast.MakeText(_context, "Failed to open mod folder", ToastLength.Short)!.Show();
         }
     }
 
     private void OnClickDeleteMod(ModInfo mod)
     {
         new MaterialAlertDialogBuilder(_context)
-            .SetTitle(L10nTool.T("Delete Mod!"))
-            .SetMessage(string.Format(L10nTool.T("Do you want delete \"{0}\"?"), mod.NameUIText))
+            .SetTitle("Delete Mod!")
+            .SetMessage(string.Format("Do you want delete \"{0}\"?", mod.NameUIText))
             .SetPositiveButton(L10nTool.T("Delete"), (s, e) =>
             {
                 if (ModInstaller.TryDeleteMod(mod.ModFolderPath))

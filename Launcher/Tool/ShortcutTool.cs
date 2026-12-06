@@ -18,7 +18,7 @@ internal static class ShortcutTool
     {
         if (Build.VERSION.SdkInt < BuildVersionCodes.O)
         {
-            ToastNotifyTool.Notify(L10nTool.T("Home screen shortcuts need Android 8.0+"));
+            ToastNotifyTool.Notify("Home screen shortcuts need Android 8.0+");
             return;
         }
 
@@ -26,7 +26,7 @@ internal static class ShortcutTool
 
         if (manager.IsRequestPinShortcutSupported is false)
         {
-            ToastNotifyTool.Notify(L10nTool.T("Your launcher does not support home screen shortcuts"));
+            ToastNotifyTool.Notify("Your launcher does not support home screen shortcuts");
             return;
         }
 
@@ -43,7 +43,7 @@ internal static class ShortcutTool
         }
         catch (Exception ex)
         {
-            ToastNotifyTool.Notify(L10nTool.T("Cannot create shortcut: ") + ex.Message);
+            ToastNotifyTool.Notify("Cannot create shortcut: " + ex.Message);
         }
     }
 }

@@ -27,7 +27,7 @@ public class HomePage : LinearLayout
             ViewGroup.LayoutParams.MatchParent);
 
         string headerTitle = L10nTool.T("Home");
-        if (ApkTool.IsDebugMode) headerTitle += L10nTool.T(" (Debug Mode)");
+        if (ApkTool.IsDebugMode) headerTitle += " (Debug Mode)";
         AddView(new PageHeader(context, headerTitle), new LayoutParams(
             ViewGroup.LayoutParams.MatchParent,
             ViewGroup.LayoutParams.WrapContent));

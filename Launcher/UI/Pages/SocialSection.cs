@@ -16,10 +16,10 @@ namespace Launcher.UI.Pages;
 internal sealed class SocialSection : LinearLayout
 {
     static string ThanksText =>
-        L10nTool.T("Made with love for the Stardew Valley Android modding community.\n\n") +
-        L10nTool.T("Huge thanks to Pathoschild and the SMAPI team, and to every mod author, "
-            + "translator, playtester and helper who keeps this project alive. ") +
-        L10nTool.T("You are the reason Stardew Valley still feels like home.");
+        "Made with love for the Stardew Valley Android modding community.\n\n" +
+        "Huge thanks to Pathoschild and the SMAPI team, and to every mod author, "
+            + "translator, playtester and helper who keeps this project alive. " +
+        "You are the reason Stardew Valley still feels like home.";
 
     public SocialSection(Context context) : base(context)
     {
@@ -39,7 +39,7 @@ internal sealed class SocialSection : LinearLayout
         var card = CreateCard(context);
         var content = CreateCardContent(context);
 
-        var title = new TextView(context) { Text = L10nTool.T("Thanks for being such a great community!") };
+        var title = new TextView(context) { Text = "Thanks for being such a great community!" };
         title.SetTextSize(ComplexUnitType.Sp, 17);
         title.SetTextColor(LauncherTheme.Parse(LauncherTheme.AccentHex));
         title.SetTypeface(LauncherTheme.TitleTypeface, TypefaceStyle.Normal);
@@ -150,7 +150,7 @@ internal sealed class SocialSection : LinearLayout
         }
         catch (Exception)
         {
-            Toast.MakeText(context, L10nTool.T("No app can open this link"), ToastLength.Short)?.Show();
+            Toast.MakeText(context, "No app can open this link", ToastLength.Short)?.Show();
         }
     }
 
