@@ -47,7 +47,7 @@ public class SMAPIInfoCard : InfoCard
         _buildDate = AddRow("Build Date");
 
         // ปุ่มอาจยาวขึ้นตามภาษา (เช่น ญี่ปุ่น): ใช้ ActionFlowRow ให้ตัดบรรทัดเองแทน LinearLayout
-        var actions = new ActionFlowRow(Context);
+        var actions = new ActionFlowRow(Context) { CenterChildren = true };
         actions.SetPadding(0, UI.Dp(Context, 8), 0, 0);
 
         _uninstallButton = CreateActionButton(L10nTool.T("Uninstall"), OnClickUninstall, primary: false);

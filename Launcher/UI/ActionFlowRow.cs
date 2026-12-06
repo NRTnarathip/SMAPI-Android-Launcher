@@ -1,5 +1,6 @@
 using Android.Content;
 using Android.Views;
+using System.Collections.Generic;
 
 namespace Launcher.UI;
 
@@ -10,6 +11,9 @@ namespace Launcher.UI;
 /// </summary>
 public class ActionFlowRow : ViewGroup
 {
+    /// <summary>จัดแต่ละบรรทัดไว้กลางความกว้างของแถว แทนการชิดซ้าย</summary>
+    public bool CenterChildren { get; set; }
+
     public ActionFlowRow(Context context) : base(context)
     {
     }
@@ -70,7 +74,10 @@ public class ActionFlowRow : ViewGroup
     protected override void OnLayout(bool changed, int l, int t, int r, int b)
     {
         int available = r - l - PaddingLeft - PaddingRight;
-        int x = 0, y = 0, lineHeight = 0;
+
+        // แบ่งเป็นบรรทัดก่อน เพื่อรู้ความกว้างรวมของแต่ละบรรทัด (ใช้จัดกลาง)
+        var lines = new List<(int Start, int End, int Width, int Height)>();
+        int x = 0, lineStart = 0, lineWidth = 0, lineHeight = 0;
         for (int i = 0; i < ChildCount; i++)
         {
             var child = GetChildAt(i);
@@ -82,17 +89,37 @@ public class ActionFlowRow : ViewGroup
 
             if (x > 0 && x + w > available)
             {
-                y += lineHeight;
-                x = 0;
+                lines.Add((lineStart, i, lineWidth, lineHeight));
+                lineStart = i;
+                lineWidth = 0;
                 lineHeight = 0;
+                x = 0;
             }
 
-            int left = PaddingLeft + x + lp.LeftMargin;
-            int top = PaddingTop + y + lp.TopMargin;
-            child.Layout(left, top, left + child.MeasuredWidth, top + child.MeasuredHeight);
-
             x += w;
+            lineWidth = System.Math.Max(lineWidth, x);
             lineHeight = System.Math.Max(lineHeight, h);
+        }
+        if (lineStart < ChildCount)
+            lines.Add((lineStart, ChildCount, lineWidth, lineHeight));
+
+        int y = 0;
+        foreach (var line in lines)
+        {
+            int offset = CenterChildren ? System.Math.Max(0, (available - line.Width) / 2) : 0;
+            int cx = offset;
+            for (int i = line.Start; i < line.End; i++)
+            {
+                var child = GetChildAt(i);
+                if (child.Visibility == ViewStates.Gone)
+                    continue;
+                var lp = (MarginLayoutParams)child.LayoutParameters;
+                int left = PaddingLeft + cx + lp.LeftMargin;
+                int top = PaddingTop + y + lp.TopMargin;
+                child.Layout(left, top, left + child.MeasuredWidth, top + child.MeasuredHeight);
+                cx += child.MeasuredWidth + lp.LeftMargin + lp.RightMargin;
+            }
+            y += line.Height;
         }
     }
 }

@@ -46,7 +46,7 @@ public class GameInfoCard : InfoCard
         AddRow("Minimum Requirements Version", GameApkTool.SupportMinimumGameVersion.ToString());
         AddRow("Verify", GetVerifyText(installed));
 
-        _actions = new ActionFlowRow(Context);
+        _actions = new ActionFlowRow(Context) { CenterChildren = true };
         _actions.SetPadding(0, UI.Dp(Context, 8), 0, 0);
         _checkButton = CreateActionButton(L10nTool.T("Check Update"), OnClickCheck, primary: false);
         _actions.AddView(_checkButton, new ViewGroup.MarginLayoutParams(
