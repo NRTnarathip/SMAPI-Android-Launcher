@@ -69,15 +69,15 @@ internal sealed class SocialSection : LinearLayout
 
         var links = new (int Icon, string Title, string Subtitle, string Url)[]
         {
-            (Resource.Drawable.ic_contact_discord, L10nTool.T("SMAPI Thailand & Global"), "discord.gg/cHPWYe2RYb",
+            (Resource.Drawable.ic_contact_discord, "SMAPI Thailand & Global", "discord.gg/cHPWYe2RYb",
                 "https://discord.gg/cHPWYe2RYb"),
-            (GithubIcon, L10nTool.T("GitHub SMAPI Launcher"),
+            (GithubIcon, "GitHub SMAPI Launcher",
                 "github.com/NRTnarathip/SMAPI-Android-Launcher",
                 "https://github.com/NRTnarathip/SMAPI-Android-Launcher"),
-            (GithubIcon, L10nTool.T("GitHub SMAPI Zip"),
+            (GithubIcon, "GitHub SMAPI Zip",
                 "github.com/NRTnarathip/SMAPI-Android-1.6",
                 "https://github.com/NRTnarathip/SMAPI-Android-1.6"),
-            (Resource.Drawable.ic_contact_nexus, L10nTool.T("Nexus SMAPI Zip"),
+            (Resource.Drawable.ic_contact_nexus, "Nexus SMAPI Zip",
                 "nexusmods.com/stardewvalley/mods/44436",
                 "https://www.nexusmods.com/stardewvalley/mods/44436"),
             (Resource.Drawable.ic_contact_cinderbox, "Eky-Cinderbox",
