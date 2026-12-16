@@ -80,7 +80,7 @@ public class SMAPIInfoCard : InfoCard
         var installed = SMAPIInstaller.IsInstalled;
         var buildCode = SMAPIInstaller.GetBuildCode();
 
-        _currentVersion.Text = SMAPIInstaller.GetCurrentVersion().ToString();
+        _currentVersion.Text = SMAPIInstaller.GetCurrentVersionDisplay();
         _gitLatestVersion.Text = "-";
         _buildCode.Text = buildCode.ToString();
         _buildDate.Text = FormatBuildDate(buildCode);

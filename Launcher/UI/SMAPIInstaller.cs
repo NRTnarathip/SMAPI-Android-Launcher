@@ -1,4 +1,4 @@
-﻿using Octokit;
+using Octokit;
 using Launcher.Tool;
 using StardewValley.Network;
 using System;
@@ -30,7 +30,7 @@ internal static class SMAPIInstaller
 
             using var stream = File.OpenRead(GetInstallFilePath);
             var assembly = Mono.Cecil.AssemblyDefinition.ReadAssembly(stream);
-            var SMAPIAndroidBuild = assembly.MainModule.Types.Single(t => t.FullName == "StardewModdingAPI.Mobile.SMAPIAndroidBuild");
+            var SMAPIAndroidBuild = assembly.MainModule.Types.Single(t => t.FullName == "StardewModdingAPI.Android.AndroidBuildInfo");
             string buildString = SMAPIAndroidBuild.Fields.Single(p => p.Name == "BuildCode").Constant as string;
             return long.Parse(buildString);
         }
@@ -61,6 +61,34 @@ internal static class SMAPIInstaller
         {
             return new Version(0, 0, 0, 0);
         }
+    }
+
+    public static string GetBuildType()
+    {
+        try
+        {
+            if (IsInstalled is false)
+            {
+                return "Release";
+            }
+
+            using var stream = File.OpenRead(GetInstallFilePath);
+            var assembly = Mono.Cecil.AssemblyDefinition.ReadAssembly(stream);
+            var SMAPIAndroidBuild = assembly.MainModule.Types.Single(t => t.FullName == "StardewModdingAPI.Android.AndroidBuildInfo");
+            // assemblies built before BuildType existed are unverified test builds
+            string buildType = SMAPIAndroidBuild.Fields.SingleOrDefault(p => p.Name == "BuildType")?.Constant as string;
+            return buildType is "Release" ? "Release" : "Debug";
+        }
+        catch
+        {
+            return "Release";
+        }
+    }
+
+    public static string GetCurrentVersionDisplay()
+    {
+        string version = GetCurrentVersion().ToString();
+        return GetBuildType() == "Debug" ? $"{version}-Debug" : version;
     }
 
     public async static Task<Version?> AsyncGetGitLatestVersion()

@@ -138,7 +138,7 @@ internal static class SmapiLogTool
         clipboardString.AppendLine($"> Game {GameApkTool.CurrentGameVersion}");
         var appBuildCode = ApkTool.LauncherBuildCode;
         clipboardString.AppendLine($"> Launcher {ApkTool.AppVersion} - {appBuildCode}");
-        clipboardString.AppendLine($"> SMAPI {SMAPIInstaller.GetCurrentVersion()} - {SMAPIInstaller.GetBuildCode()}");
+        clipboardString.AppendLine($"> SMAPI {SMAPIInstaller.GetCurrentVersionDisplay()} - {SMAPIInstaller.GetBuildCode()}");
 
         await Clipboard.SetTextAsync(clipboardString.ToString());
         DialogTool.Show("SMAPI Log Parser",
