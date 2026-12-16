@@ -17,8 +17,12 @@ namespace Launcher.UI;
 
 internal static class SMAPIInstaller
 {
-    public const string GithubOwner = "NRTnarathip";
-    public const string GithubRepoName = "SMAPI-Android-1.6";
+    public const string GitOwner = "NRTnarathip";
+    public const string SMAPIGitRepoName = "SMAPI-Android";
+    public const string SMAPIGitRepoUrl = $"https://github.com/{GitOwner}/{SMAPIInstaller.SMAPIGitRepoName}";
+    public const string LauncherGitRepoName = "SMAPI-Android-Launcher";
+    public const string LauncherGithubRepoUrl = $"https://github.com/{GitOwner}/{SMAPIInstaller.LauncherGitRepoName}";
+    public const string NexusModsUrl = "https://nexusmods.com/stardewvalley/mods/44436";
     public static long GetBuildCode()
     {
         try
@@ -97,7 +101,7 @@ internal static class SMAPIInstaller
         {
             var github = new GitHubClient(new ProductHeaderValue("SMAPI-Android-Launcher"));
             var release = await github.Repository.Release.GetLatest(
-                SMAPIInstaller.GithubOwner, SMAPIInstaller.GithubRepoName);
+                SMAPIInstaller.GitOwner, SMAPIInstaller.SMAPIGitRepoName);
 
             return ParseVersion(release.TagName);
         }

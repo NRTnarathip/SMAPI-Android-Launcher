@@ -69,17 +69,17 @@ internal sealed class SocialSection : LinearLayout
 
         var links = new (int Icon, string Title, string Subtitle, string Url)[]
         {
-            (Resource.Drawable.ic_contact_discord, "SMAPI Thailand & Global", "discord.gg/cHPWYe2RYb",
-                "https://discord.gg/cHPWYe2RYb"),
-            (GithubIcon, "GitHub SMAPI Launcher",
-                "github.com/NRTnarathip/SMAPI-Android-Launcher",
-                "https://github.com/NRTnarathip/SMAPI-Android-Launcher"),
-            (GithubIcon, "GitHub SMAPI Zip",
-                "github.com/NRTnarathip/SMAPI-Android-1.6",
-                "https://github.com/NRTnarathip/SMAPI-Android-1.6"),
-            (Resource.Drawable.ic_contact_nexus, "Nexus SMAPI Zip",
-                "nexusmods.com/stardewvalley/mods/44436",
-                "https://www.nexusmods.com/stardewvalley/mods/44436"),
+            (Resource.Drawable.ic_contact_discord, "SMAPI Thailand & Global",
+                "discord.gg/cHPWYe2RYb", "https://discord.gg/cHPWYe2RYb"),
+            (Resource.Drawable.ic_contact_nexus, "SMAPI Download",
+                SMAPIInstaller.NexusModsUrl.Replace("https://", ""),
+                SMAPIInstaller.NexusModsUrl),
+            (GithubIcon, "Launcher Source Code",
+                SMAPIInstaller.LauncherGithubRepoUrl.Replace("https://", ""),
+                SMAPIInstaller.LauncherGithubRepoUrl),
+            (GithubIcon, "SMAPI Source Code",
+                SMAPIInstaller.SMAPIGitRepoUrl.Replace("https://", ""),
+                SMAPIInstaller.SMAPIGitRepoUrl),
             (Resource.Drawable.ic_contact_cinderbox, "Eky-Cinderbox",
                 "discord.gg/ntrCvacg49", "https://discord.gg/ntrCvacg49"),
         };
