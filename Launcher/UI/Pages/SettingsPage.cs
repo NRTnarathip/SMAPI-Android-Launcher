@@ -1,14 +1,19 @@
 ﻿using Android.App;
 using Android.Content;
+using Android.Content.Res;
 using Android.Graphics;
 using Android.Graphics.Drawables;
 using Android.Util;
 using Android.Views;
 using Android.Widget;
 using Launcher.Tool;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using Orientation = Android.Widget.Orientation;
+using SwitchCompat = AndroidX.AppCompat.Widget.SwitchCompat;
 
 namespace Launcher.UI.Pages;
 
@@ -19,6 +24,10 @@ namespace Launcher.UI.Pages;
 /// </summary>
 internal sealed class SettingsPage : LinearLayout
 {
+    readonly SwitchCompat _smapiAdb;
+    readonly SwitchCompat _smapiRewriteCacheEnabled;
+    bool _updatingSmapiToggles;
+
     public SettingsPage(Context context) : base(context)
     {
         Orientation = Orientation.Vertical;
@@ -32,8 +41,8 @@ internal sealed class SettingsPage : LinearLayout
             ViewGroup.LayoutParams.WrapContent));
 
         var body = new LinearLayout(context) { Orientation = Orientation.Vertical };
-        body.SetPadding(UI.Dp(context, 16), UI.Dp(context, 16),
-                        UI.Dp(context, 16), UI.Dp(context, 24));
+        body.SetPadding(UI.Dp(context, 16), UI.Dp(context, 12),
+                        UI.Dp(context, 16), UI.Dp(context, 16));
 
         var scroll = new ScrollView(context) { FillViewport = false };
         scroll.AddView(body, new ScrollView.LayoutParams(
@@ -72,30 +81,61 @@ internal sealed class SettingsPage : LinearLayout
             LauncherTheme.CurrentName == LauncherTheme.ChristmasName ? 1 : 0,
             index => ApplyTheme(context, index == 1 ? LauncherTheme.ChristmasName : LauncherTheme.DarkName)),
             new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
-            { TopMargin = UI.Dp(context, 16) });
+            { TopMargin = UI.Dp(context, 8) });
 
         body.AddView(CreateSelectField(context, L10nTool.T("Screen Orientation"),
             [L10nTool.T("Auto"), L10nTool.T("Portrait"), L10nTool.T("Landscape")],
             LauncherOrientation.Current,
             index => ApplyOrientation(context, index)),
             new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
-            { TopMargin = UI.Dp(context, 16) });
+            { TopMargin = UI.Dp(context, 8) });
 
         body.AddView(CreateActionField(context, L10nTool.T("Play Game Shortcut"),
             L10nTool.T("Add to Home Screen"),
             () => ShortcutTool.RequestPlayGameShortcut(context)),
             new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
-            { TopMargin = UI.Dp(context, 16) });
+            { TopMargin = UI.Dp(context, 8) });
 
         body.AddView(CreateActionField(context, L10nTool.T("Install Debug Log"),
             L10nTool.T("View Log"),
             () => InstallDebug.ShowDialog()),
             new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
-            { TopMargin = UI.Dp(context, 16) });
+            { TopMargin = UI.Dp(context, 8) });
+
+        var smapiHeader = new TextView(context) { Text = "SMAPI" };
+        smapiHeader.SetTextSize(ComplexUnitType.Sp, 17);
+        smapiHeader.SetTextColor(LauncherTheme.Parse(LauncherTheme.CardTitleHex));
+        smapiHeader.SetTypeface(LauncherTheme.TitleTypeface, TypefaceStyle.Normal);
+        smapiHeader.SetPadding(UI.Dp(context, 4), 0, 0, UI.Dp(context, 4));
+        body.AddView(smapiHeader, new LayoutParams(
+            ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
+        { TopMargin = UI.Dp(context, 16) });
+
+        body.AddView(CreateToggleField(context, "ADB Integration", out _smapiAdb),
+            new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
+            { TopMargin = UI.Dp(context, 8) });
+        body.AddView(CreateToggleField(context, "Rewrite Cache", out _smapiRewriteCacheEnabled),
+            new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
+            { TopMargin = UI.Dp(context, 8) });
+
+        _smapiAdb.CheckedChange += (s, e) => SaveSmapiToggle(_smapiAdb, e.IsChecked,
+            (settings, value) => settings["Adb"] = value);
+        _smapiRewriteCacheEnabled.CheckedChange += (s, e) => SaveSmapiToggle(_smapiRewriteCacheEnabled, e.IsChecked,
+            (settings, value) =>
+            {
+                if (settings["RewriteCache"] is not JObject rewriteCache)
+                {
+                    rewriteCache = new JObject();
+                    settings["RewriteCache"] = rewriteCache;
+                }
+                rewriteCache["Enabled"] = value;
+            });
+
+        RefreshSmapiFields();
 
         body.AddView(new SocialSection(context),
             new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
-            { TopMargin = UI.Dp(context, 24) });
+            { TopMargin = UI.Dp(context, 16) });
     }
 
     /// <summary>โครง field แบบสองชั้น: หัวข้อด้านบน + กล่องแถวที่กดได้ (ใช้ร่วมกันทั้ง select และ action)</summary>
@@ -106,12 +146,12 @@ internal sealed class SettingsPage : LinearLayout
         var titleView = new TextView(context) { Text = title };
         titleView.SetTextSize(ComplexUnitType.Sp, 13);
         titleView.SetTextColor(LauncherTheme.Parse(LauncherTheme.TextSecondaryHex));
-        titleView.SetPadding(UI.Dp(context, 4), 0, 0, UI.Dp(context, 6));
+        titleView.SetPadding(UI.Dp(context, 4), 0, 0, UI.Dp(context, 4));
         field.AddView(titleView);
 
         box = new LinearLayout(context) { Orientation = Orientation.Horizontal };
         box.SetGravity(GravityFlags.CenterVertical);
-        box.SetPadding(UI.Dp(context, 16), 0, UI.Dp(context, 12), 0);
+        box.SetPadding(UI.Dp(context, 10), 0, UI.Dp(context, 8), 0);
         box.Clickable = true;
         box.Focusable = true;
         box.Background = UI.CreateRippleDrawable(context,
@@ -119,9 +159,122 @@ internal sealed class SettingsPage : LinearLayout
             LauncherTheme.ChipRadiusDp,
             LauncherTheme.DividerHex);
         field.AddView(box, new LayoutParams(
-            ViewGroup.LayoutParams.MatchParent, UI.Dp(context, 52)));
+            ViewGroup.LayoutParams.MatchParent, UI.Dp(context, 48)));
         return field;
     }
+
+    protected override void OnVisibilityChanged(View changedView, ViewStates visibility)
+    {
+        base.OnVisibilityChanged(changedView, visibility);
+        if (changedView == this && visibility == ViewStates.Visible)
+            RefreshSmapiFields();
+    }
+
+    static string SmapiSettingsPath => System.IO.Path.Combine(
+        FileTool.ExternalFilesDir, ".smapi", "settings.json");
+
+    /// <summary>อ่านค่าจาก files/.smapi/settings.json (ไฟล์ถูกสร้างโดย SMAPI ตอนเริ่มเกมครั้งแรก)</summary>
+    void RefreshSmapiFields()
+    {
+        _updatingSmapiToggles = true;
+        bool available = false;
+        try
+        {
+            var settings = JObject.Parse(File.ReadAllText(SmapiSettingsPath));
+            _smapiAdb.Checked = settings.Value<bool?>("Adb") ?? false;
+            var rewriteCache = settings["RewriteCache"] as JObject;
+            _smapiRewriteCacheEnabled.Checked = rewriteCache?.Value<bool?>("Enabled") ?? true;
+            available = true;
+        }
+        catch
+        {
+            // missing or invalid settings.json: disable toggles until SMAPI creates it
+            _smapiAdb.Checked = false;
+            _smapiRewriteCacheEnabled.Checked = false;
+        }
+        finally
+        {
+            _updatingSmapiToggles = false;
+        }
+
+        _smapiAdb.Enabled = available;
+        _smapiRewriteCacheEnabled.Enabled = available;
+        _smapiAdb.Alpha = available ? 1f : 0.4f;
+        _smapiRewriteCacheEnabled.Alpha = available ? 1f : 0.4f;
+    }
+
+    void SaveSmapiToggle(SwitchCompat toggle, bool value, Action<JObject, bool> update)
+    {
+        if (_updatingSmapiToggles)
+            return;
+
+        try
+        {
+            string path = SmapiSettingsPath;
+            var settings = JObject.Parse(File.ReadAllText(path));
+            update(settings, value);
+            string tempPath = path + ".tmp";
+            File.WriteAllText(tempPath, settings.ToString(Formatting.Indented));
+            File.Move(tempPath, path, overwrite: true);
+            return;
+        }
+        catch
+        {
+            // fall through: revert the toggle and tell the user
+        }
+
+        _updatingSmapiToggles = true;
+        toggle.Checked = !value;
+        _updatingSmapiToggles = false;
+        Toast.MakeText(Context, "Failed to save SMAPI settings", ToastLength.Short)?.Show();
+    }
+
+    /// <summary>แถวเดียว: ชื่อ setting ทางซ้าย + toggle ทางขวา</summary>
+    static LinearLayout CreateToggleField(Context context, string title, out SwitchCompat toggle)
+    {
+        var box = new LinearLayout(context) { Orientation = Orientation.Horizontal };
+        box.SetGravity(GravityFlags.CenterVertical);
+        box.SetPadding(UI.Dp(context, 10), 0, UI.Dp(context, 6), 0);
+        box.Clickable = true;
+        box.Focusable = true;
+        box.Background = UI.CreateRippleDrawable(context,
+            LauncherTheme.CardBackgroundHex,
+            LauncherTheme.ChipRadiusDp,
+            LauncherTheme.DividerHex);
+        box.LayoutParameters = new LayoutParams(
+            ViewGroup.LayoutParams.MatchParent, UI.Dp(context, 52));
+
+        var titleView = new TextView(context) { Text = title };
+        titleView.SetTextSize(ComplexUnitType.Sp, 15);
+        titleView.SetTextColor(LauncherTheme.Parse(LauncherTheme.TextPrimaryHex));
+        titleView.SetTypeface(LauncherTheme.TitleTypeface, TypefaceStyle.Normal);
+        box.AddView(titleView, new LinearLayout.LayoutParams(
+            0, ViewGroup.LayoutParams.WrapContent, 1f));
+
+        var toggleView = new SwitchCompat(context);
+        toggleView.ThumbTintList = TintStates(LauncherTheme.AccentHex, LauncherTheme.TextSecondaryHex);
+        toggleView.TrackTintList = TintStates(LauncherTheme.StatusOkBackgroundHex,
+                                              LauncherTheme.SurfaceVariantHex);
+        box.AddView(toggleView, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent));
+
+        box.Click += (s, e) =>
+        {
+            if (toggleView.Enabled)
+                toggleView.Toggle();
+        };
+        toggle = toggleView;
+        return box;
+    }
+
+    static ColorStateList TintStates(string checkedHex, string normalHex) =>
+        new(
+            new[] { new[] { Android.Resource.Attribute.StateChecked }, new int[0] },
+            new[]
+            {
+                LauncherTheme.Parse(checkedHex).ToArgb(),
+                LauncherTheme.Parse(normalHex).ToArgb(),
+            });
 
     /// <summary>แถวกดได้ที่ทำงานทันที (ไม่ใช่เลือกค่า) — เช่น "Add to Home Screen"</summary>
     static LinearLayout CreateActionField(Context context, string title,
