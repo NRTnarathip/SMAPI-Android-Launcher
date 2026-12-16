@@ -129,7 +129,7 @@ internal static class L10nTool
         ["ja"] = new Dictionary<string, string>
         {
             ["Home"] = "ホーム",
-            ["Mods"] = "MOD",
+            ["Mods"] = "モッド",
             ["Log"] = "ログ",
             ["Settings"] = "設定",
             ["Cancel"] = "キャンセル",
