@@ -108,16 +108,16 @@ rm -f SharedLibs/MonoMod.RuntimeDetour.dll
 
 ## 4. Game DLL Dependencies
 
-The loader references `MonoGame.Framework.dll`, `StardewValley.dll`, and `StardewValley.GameData.dll` from the SMAPI project's `src/DependenciesDll/` directory. These must be extracted from the Stardew Valley APK first.
+The loader references `MonoGame.Framework.dll`, `StardewValley.dll`, and `StardewValley.GameData.dll` from the `Assemblies-1.6.15.3/` directory next to the repos (shared with the SMAPI project). These must be extracted from the Stardew Valley APK first.
 
 Extract them from the game APK before building (the game APK lives on the device; `adb pull` it first).
 
 The csproj references them at:
 
 ```
-../../SMAPI-Android-1.6/src/DependenciesDll/MonoGame.Framework.dll
-../../SMAPI-Android-1.6/src/DependenciesDll/StardewValley.dll
-../../SMAPI-Android-1.6/src/DependenciesDll/StardewValley.GameData.dll
+../../Assemblies-1.6.15.3/MonoGame.Framework.dll
+../../Assemblies-1.6.15.3/StardewValley.dll
+../../Assemblies-1.6.15.3/StardewValley.GameData.dll
 ```
 
 Ensure these files exist before building.

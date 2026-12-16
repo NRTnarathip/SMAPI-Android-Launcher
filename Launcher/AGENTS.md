@@ -29,7 +29,7 @@
 - คำสั่งที่ mobile-mcp ไม่มีให้ (เช่น `ui_dump` แบบดิบ, `adb pull`, `logcat` ที่ต้องการ format เฉพาะ)
   ให้เรียก `adb` CLI ตรง ๆ
 - Build prerequisites: .NET 9 SDK + android workload, JDK 17+ (เครื่องนี้ใช้ JDK 21 ได้),
-  Android SDK, game DLLs ที่ `../SMAPI-Android-1.6/src/DependenciesDll/`
+  Android SDK, game DLLs ที่ `../Assemblies-1.6.15.3/`
 
 ## 3. Build (ไม่มี hot reload)
 
@@ -139,7 +139,7 @@ Fallback เมื่อ MCP ใช้งานไม่ได้: `adb install 
 
 ## 7. Technical constraints — ห้ามทำลาย
 
-- คง `net9.0-android` และอ้าง game DLLs จาก `../../SMAPI-Android-1.6/src/DependenciesDll/`
+- คง `net9.0-android` และอ้าง game DLLs จาก `../../Assemblies-1.6.15.3/`
   (`MonoGame.Framework`, `StardewValley`, `StardewValley.GameData`) — ห้ามเปลี่ยนเป็น NuGet
 - Harmony/MonoMod ใน `SharedLibs/` ต้องเป็น build ที่รองรับ .NET 9 (stock Harmony 2.3.x ใช้ไม่ได้
   เพราะ `System.Reflection.Emit.LocalBuilder` เป็น abstract) — ห้ามแทนด้วย NuGet ปกติ
