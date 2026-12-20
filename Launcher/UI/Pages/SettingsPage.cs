@@ -27,6 +27,7 @@ namespace Launcher.UI.Pages;
 internal sealed class SettingsPage : LinearLayout
 {
     readonly SwitchCompat _smapiAdb;
+    readonly SwitchCompat _smapiSkipIntro;
     readonly SwitchCompat _smapiRewriteCacheEnabled;
     bool _updatingSmapiToggles;
     int _smapiRefreshToken;
@@ -117,12 +118,17 @@ internal sealed class SettingsPage : LinearLayout
         body.AddView(CreateToggleField(context, "ADB Integration", out _smapiAdb),
             new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
             { TopMargin = UI.Dp(context, 8) });
+        body.AddView(CreateToggleField(context, "Skip Intro", out _smapiSkipIntro),
+            new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
+            { TopMargin = UI.Dp(context, 8) });
         body.AddView(CreateToggleField(context, "Rewrite Cache", out _smapiRewriteCacheEnabled),
             new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
             { TopMargin = UI.Dp(context, 8) });
 
         _smapiAdb.CheckedChange += (s, e) => SaveSmapiToggle(_smapiAdb, e.IsChecked,
             (settings, value) => settings["Adb"] = value);
+        _smapiSkipIntro.CheckedChange += (s, e) => SaveSmapiToggle(_smapiSkipIntro, e.IsChecked,
+            (settings, value) => settings["SkipIntro"] = value);
         _smapiRewriteCacheEnabled.CheckedChange += (s, e) => SaveSmapiToggle(_smapiRewriteCacheEnabled, e.IsChecked,
             (settings, value) =>
             {
@@ -176,7 +182,7 @@ internal sealed class SettingsPage : LinearLayout
     static string SmapiSettingsPath => System.IO.Path.Combine(
         FileTool.ExternalFilesDir, ".smapi", "settings.json");
 
-    /// <summary>อ่านค่าจาก files/.smapi/settings.json (ไฟล์ถูกสร้างโดย SMAPI ตอนเริ่มเกมครั้งแรก)</summary>
+    /// <summary>อ่านค่าจาก files/.smapi/settings.json (ไฟล์มาจาก zip install หรือถูกสร้างโดย SMAPI ตอนเริ่มเกมครั้งแรก)</summary>
     void RefreshSmapiFields()
     {
         int token = ++_smapiRefreshToken;
@@ -185,18 +191,20 @@ internal sealed class SettingsPage : LinearLayout
         {
             bool available = false;
             bool adb = false;
+            bool skipIntro = true;
             bool rewriteCacheEnabled = true;
             try
             {
                 var settings = JObject.Parse(File.ReadAllText(SmapiSettingsPath));
                 adb = settings.Value<bool?>("Adb") ?? false;
+                skipIntro = settings.Value<bool?>("SkipIntro") ?? true;
                 var rewriteCache = settings["RewriteCache"] as JObject;
                 rewriteCacheEnabled = rewriteCache?.Value<bool?>("Enabled") ?? true;
                 available = true;
             }
             catch
             {
-                // missing or invalid settings.json: disable toggles until SMAPI creates it
+                // missing or invalid settings.json: disable toggles until the zip install or SMAPI creates it
             }
 
             MainThread.BeginInvokeOnMainThread(() =>
@@ -208,6 +216,7 @@ internal sealed class SettingsPage : LinearLayout
                 try
                 {
                     _smapiAdb.Checked = available && adb;
+                    _smapiSkipIntro.Checked = available && skipIntro;
                     _smapiRewriteCacheEnabled.Checked = available && rewriteCacheEnabled;
                 }
                 finally
@@ -216,8 +225,10 @@ internal sealed class SettingsPage : LinearLayout
                 }
 
                 _smapiAdb.Enabled = available;
+                _smapiSkipIntro.Enabled = available;
                 _smapiRewriteCacheEnabled.Enabled = available;
                 _smapiAdb.Alpha = available ? 1f : 0.4f;
+                _smapiSkipIntro.Alpha = available ? 1f : 0.4f;
                 _smapiRewriteCacheEnabled.Alpha = available ? 1f : 0.4f;
             });
         });
