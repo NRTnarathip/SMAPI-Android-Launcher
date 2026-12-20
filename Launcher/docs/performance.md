@@ -70,15 +70,16 @@ Fixed: `Reload` reads the file and parses the last 5000 lines on a background `T
 applies the lines, meta line and scroll restore on the main thread with a refresh token
 (a newer `Reload` discards a stale result).
 
-### 4. Log row binding is O(mod names) per row
-`Launcher/UI/LogEntryAdapter.cs:72,109-155` — every bind calls
-`BuildLineWithModLinks`, which loops over all installed mod names (126 on the test
-device) doing `IndexOf(..., OrdinalIgnoreCase)`, allocates `new bool[text.Length]` and
-match lists, and calls `Color.ParseColor` several times per bind via
-`LauncherTheme.Parse`.
+### 4. Log row binding is O(mod names) per row — fixed 2026-12-20
+`Launcher/UI/LogEntryAdapter.cs` — every bind called `BuildLineWithModLinks`, which looped
+over all installed mod names (126 on the test device) doing `IndexOf(..., OrdinalIgnoreCase)`,
+allocated `new bool[text.Length]` and match lists, and called `Color.ParseColor` several
+times per bind via `LauncherTheme.Parse`.
 
-Fix: compute per-line mod matches once when lines are loaded (or use a single
-compiled regex built from the mod names), and avoid per-bind allocations.
+Fixed: `LogModMatcher` computes each line's mod matches on the background load task (and
+again in the background when the mod list changes), storing spans on `LogEntry`. The
+adapter binds from that precomputed data, caches theme colours per adapter, and caches the
+built `SpannableString` per line; bind no longer scans mod names or parses colours.
 
 ## Medium
 

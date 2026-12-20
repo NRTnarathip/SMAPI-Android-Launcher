@@ -53,6 +53,8 @@ internal sealed class LogPage : LinearLayout
     int _filterMask;
     int _page;
     int _refreshToken;
+    int _linkToken;
+    string[] _modNames = Array.Empty<string>();
     string _emptyDetailText = "";
 
     public LogPage(Context context) : base(context)
@@ -307,31 +309,29 @@ internal sealed class LogPage : LinearLayout
     /// <summary>อัปเดตชื่อ mod ที่ใช้ highlight เมื่อรายการ mod โหลดเสร็จทีหลัง</summary>
     public void SetModNames(IReadOnlyList<string> names)
     {
-        _adapter.SetModNames(names);
-        if (_adapter.ItemCount > 0)
-            _adapter.NotifyDataSetChanged();
+        var prepared = LogModMatcher.PrepareNames(names);
+        if (LogModMatcher.SameNames(_modNames, prepared))
+            return;
+
+        _modNames = prepared;
+        RecomputeMatches();
     }
 
     /// <summary>อ่าน log ใหม่จากดิสก์ (เรียกซ้ำได้ทุกครั้งที่เปิดหน้านี้)</summary>
     public void Reload()
     {
-        _adapter.SetModNames(
+        var names = LogModMatcher.PrepareNames(
             (Context as LauncherActivity)?.InstalledModNames ?? Array.Empty<string>());
+        _modNames = names;
 
         // จำบรรทัดที่กำลังอ่านอยู่ กลับมาแล้วจะได้ไม่เด้งไปบนสุด/หน้าแรก
-        int savedPosition = 0;
-        int savedOffset = 0;
-        if (_list.GetLayoutManager() is LinearLayoutManager layout && layout.ItemCount > 0)
-        {
-            savedPosition = Math.Max(0, layout.FindFirstVisibleItemPosition());
-            if (layout.FindViewByPosition(savedPosition) is View first)
-                savedOffset = first.Top - _list.PaddingTop;
-        }
+        CaptureScroll(out int savedPosition, out int savedOffset);
 
         int token = ++_refreshToken;
+        ++_linkToken;
         string path = SmapiLogTool.GetLogFilePath();
 
-        // อ่านไฟล์ + parse บรรทัดนอก UI thread (log อาจยาวหลายพันบรรทัด)
+        // อ่านไฟล์ + parse บรรทัด + หา match ชื่อม็อดนอก UI thread (log อาจยาวหลายพันบรรทัด)
         Task.Run(() =>
         {
             var lines = new List<LogEntry>();
@@ -351,7 +351,11 @@ internal sealed class LogPage : LinearLayout
                     string[] rawLines = File.ReadAllLines(path);
                     int start = Math.Max(0, rawLines.Length - MaxLines);
                     for (int i = start; i < rawLines.Length; i++)
-                        lines.Add(LogEntry.Parse(rawLines[i]));
+                    {
+                        var entry = LogEntry.Parse(rawLines[i]);
+                        entry.ApplyMatches(LogModMatcher.Find(entry.Text, names));
+                        lines.Add(entry);
+                    }
 
                     var info = new FileInfo(path);
                     meta = $"{rawLines.Length:N0} lines · {info.Length / 1024f:F1} KB · {info.LastWriteTime:dd/MM/yyyy HH:mm}";
@@ -376,6 +380,53 @@ internal sealed class LogPage : LinearLayout
                 _emptyDetailText = emptyDetail;
                 if (missing)
                     _page = 0;
+
+                RefreshView(scrollToTop: false);
+                RestoreScroll(savedPosition, savedOffset);
+
+                // รายชื่อ mod อาจโหลดเสร็จระหว่างอ่าน log → คำนวณ highlight ใหม่ด้วยรายชื่อล่าสุด
+                if (!LogModMatcher.SameNames(names, _modNames))
+                    RecomputeMatches();
+            });
+        });
+    }
+
+    void CaptureScroll(out int position, out int offset)
+    {
+        position = 0;
+        offset = 0;
+        if (_list.GetLayoutManager() is LinearLayoutManager layout && layout.ItemCount > 0)
+        {
+            position = Math.Max(0, layout.FindFirstVisibleItemPosition());
+            if (layout.FindViewByPosition(position) is View first)
+                offset = first.Top - _list.PaddingTop;
+        }
+    }
+
+    /// <summary>คำนวณตำแหน่งชื่อ mod ใหม่นอก UI thread เมื่อรายชื่อ mod เปลี่ยน แล้ว rebind บน main thread</summary>
+    void RecomputeMatches()
+    {
+        if (_allLines.Count == 0)
+            return;
+
+        int token = ++_linkToken;
+        var names = _modNames;
+        var lines = _allLines.ToArray();
+        CaptureScroll(out int savedPosition, out int savedOffset);
+
+        Task.Run(() =>
+        {
+            var results = new LogMatchResult[lines.Length];
+            for (int i = 0; i < lines.Length; i++)
+                results[i] = LogModMatcher.Find(lines[i].Text, names);
+
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                if (token != _linkToken)
+                    return;
+
+                for (int i = 0; i < lines.Length; i++)
+                    lines[i].ApplyMatches(results[i]);
 
                 RefreshView(scrollToTop: false);
                 RestoreScroll(savedPosition, savedOffset);
