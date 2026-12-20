@@ -159,12 +159,24 @@ state is still `Exited_GameThread` (the loop cancels itself before `OnResume` ca
 which showed as a black screen), so `Launcher/Game/RenderThreadTool.cs` Harmony-prefixes `Run()`
 to call `Resume()` first when `RenderOnUIThread` is false. `Game1.IsOnMainThread()` checks
 `!Thread.CurrentThread.IsBackground`, which is false on MonoGame's background worker and made
-Stardew skip `PushUIMode`/`SetRenderTarget` (black screen); the same tool binds the thread that
-runs `Game.DoInitialize`/`DoUpdate` and prefixes `Game1.IsOnMainThread()` to return true only on
-that game thread. The earlier `InputGateTool` / `NotTouchable` input gate was removed once the
+Stardew skip `PushUIMode`/`SetRenderTarget` (black screen); the thread binding and
+`Game1.IsOnMainThread()` prefix now live in SMAPI (`src/SMAPI/Android/Threading/GameThreadAffinity.cs`,
+called on `Game.DoInitialize`/`Game.DoUpdate`) so there is a single owner, and
+`Launcher/Game/RenderThreadTool.cs` only patches `Run()` → `Resume()`. The earlier
+`InputGateTool` / `NotTouchable` input gate was removed once the
 game loop left the UI thread: an 8 s freeze on the game thread during loading with touch spam
 every 0.2 s produced 64 delivered touch events and no ANR (no new dropbox ANR, no
 `is unresponsive`), so the window stays touchable throughout.
+
+Follow-up: moving the game loop off the UI thread exposed a white-screen deadlock after
+mods loaded — SMAPI's `MainThreadDispatcher` still pointed at the Android UI thread (bound
+in `Program.Main` during `OnCreate`), so `AssetDataForImage.PatchImage` on the game thread
+enqueued a main-thread task and blocked in `task.Wait()` while the queue could only drain
+on that same blocked game thread. Fixed in SMAPI (`GameThreadAffinity` binds
+`MainThreadDispatcher.BindCurrentThread()` on `Game.DoInitialize`/`Game.DoUpdate`; the
+launcher needs the matching build because it no longer patches `Game1.IsOnMainThread`).
+Full write-up and verification commands:
+[`android-render-thread.md`](../../../SMAPI-Android-1.6/docs/android-render-thread.md).
 
 ### 14. Asset open hook does path work on every asset
 `Launcher/Game/GameAssetManager.cs:21-46` — the Harmony prefix on
