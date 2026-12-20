@@ -54,8 +54,8 @@ Fixed:
   DLL length + last-write time (invalidates on install/uninstall), and `SMAPIInfoCard`
   loads that metadata on a background `Task` before updating the card and update check.
 - `LogPage` no longer reloads in its constructor (the tab's `ShowPage` still calls
-  `Reload()`; item 3 covers moving that read off the UI thread) and exposes
-  `SetModNames` so log links fill in when the mod scan completes later.
+  `Reload()`, which item 3 moved off the UI thread) and exposes `SetModNames` so log
+  links fill in when the mod scan completes later.
 
 Measured on the POCO F3: `LauncherActivity` displayed went from ~1.39 s to ~678 ms on the
 observed runs; startup logcat no longer shows `Refresh Mods` until the Mods tab (or a Log
@@ -121,7 +121,7 @@ the unauthenticated rate limit. Throttle to once per session or on explicit tap.
 
 Not UI freezes, but they delay game launch, hammer I/O and battery, or spike memory.
 
-### 11. `GameCloner.Setup` re-clones the game on every launcher build
+### 11. `GameCloner.Setup` re-clones the game on every launcher build — not planned (intentional)
 `Launcher/UI/GameCloner.cs:72-122` runs full asset copy (`GameAssetManager.VerifyAssets`,
 `Launcher/Game/GameAssetManager.cs:60-88`), extracts every assembly with
 `AssemblyStoreExplorer(..., keepStoreInMemory: true)`
@@ -131,10 +131,10 @@ Not UI freezes, but they delay game launch, hammer I/O and battery, or spike mem
 which is `ApplicationVersion` — the Unix timestamp set on every build in
 `Launcher/Launcher.csproj`. So every reinstall copies the whole content tree again.
 
-Fix: store a separate clone-format/logic version that only bumps when the copy or
-rewrite logic (or the game version) actually changes, instead of the build timestamp.
-Revisit `keepStoreInMemory: true` to avoid loading the whole store into RAM on
-low-memory phones.
+Keep this as-is: re-cloning on every launcher build is the safe invalidation path when
+the launcher, bundled libs/assemblies or game files change. A hand-bumped clone-logic
+version risks leaving stale extracted files after an update. The cost is paid only on
+install/update, not on normal Play Game launches (cached fast path).
 
 ### 12. Mod sizes are recomputed for every mod on every refresh
 `Launcher/UI/Pages/ModManagerPage.cs:591-606` and `Launcher/UI/ModInfo.cs:87-98` —
@@ -142,13 +142,20 @@ a background task enumerates every file under every mod sequentially on each
 `RefreshMods` (startup, Mods tab open, after install). Cache per-mod sizes and only
 recompute changed mods, or compute lazily when sorting by size.
 
-### 13. SMAPI/game startup work runs on the main thread
+### 13. SMAPI/game startup work runs on the main thread — input gated during load (2026-12-20)
 `Launcher/Game/SMAPIActivity.cs:59-100,327-347` — `Harmony.PatchAll`,
 `Assembly.LoadFrom(StardewValley.dll)`, `MainActivityPatcher.Apply`,
 `NativeLibManager.Loads`, `Assembly.LoadFrom(StardewModdingAPI.dll)` and the reflected
-`Program.Main` call all run in `SMAPIActivity.OnCreate`. This is the launch-time cost
-and the reason a touch during load can trigger ANR. Some of it can move before the
-activity starts (e.g. cluster reads done in background during `GameCloner.Setup`).
+`Program.Main` call all run in `SMAPIActivity.OnCreate`. The game loop also runs on the
+Android UI thread, so a single load frame longer than 5 s (e.g. mod/asset init) makes
+Android report an input-dispatch ANR if touch or hover is pending; MIUI then re-shows its
+dialog after "Wait" until the process is restarted.
+
+Fixed: `SMAPIActivity` starts with the window `NotTouchable`, and `Launcher/Game/InputGateTool.cs`
+(Harmony prefix on `Game1.Instance_Update`) keeps it that way until the title menu is ready
+and again during `loadingMode (6)`; it clears the flag for title/playing. Input events are not
+dispatched to the window while the main thread can stall, so the ANR dialog does not appear;
+touch works again once the title menu or a save is ready.
 
 ### 14. Asset open hook does path work on every asset
 `Launcher/Game/GameAssetManager.cs:21-46` — the Harmony prefix on
@@ -170,7 +177,12 @@ game code, but the launcher controls when it runs.
 
 ## Suggested order
 
-1. `TaskTool.RunMainThread` spin.
-2. Lazy pages + move constructor I/O off the UI thread; cache the SMAPI Cecil reads.
-3. `LogPage.Reload` and `LogEntryAdapter` binding.
-4. Stop `GameCloner` re-cloning on every build code.
+Done 2026-12-20:
+
+1. `TaskTool.RunMainThread` spin — item 1.
+2. Lazy pages + move constructor I/O off the UI thread; cache the SMAPI Cecil reads — item 2.
+3. `LogPage.Reload` and `LogEntryAdapter` binding — items 3–4.
+
+Not planned: stop `GameCloner` re-cloning on every build code (item 11). Re-cloning on
+every launcher build is the safe invalidation path for updated launcher code, libs,
+assemblies and game files; the cost is paid only on install/update.
