@@ -551,6 +551,24 @@ public class LauncherActivity : AppCompatActivity
 
     public static void LaunchGameActivity(Activity launcherActivity)
     {
+        // cache hit: ไฟล์เกมพร้อมและไม่ต้อง clone → เริ่มเกมทันทีโดยไม่โชว์ busy dialog
+        if (TaskTool.IsBusy is false
+            && GameApkTool.IsGameVersionSupport
+            && SMAPIInstaller.IsInstalled
+            && GameCloner.IsCloneRequired() is false)
+        {
+            try
+            {
+                GameCloner.LoadCachedAssemblies();
+                StartSMAPIActivity(launcherActivity);
+                return;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("cached launch failed, falling back to task flow: " + ex);
+            }
+        }
+
         TaskTool.Run(launcherActivity, async () =>
         {
             LaunchGameActivityInternal(launcherActivity);

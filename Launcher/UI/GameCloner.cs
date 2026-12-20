@@ -69,6 +69,19 @@ internal static class GameCloner
             return new ClonerState();
         }
     }
+    /// <summary>true = ต้อง clone/rewrite ไฟล์เกมใหม่ (launcher build code หรือ game version เปลี่ยน)</summary>
+    public static bool IsCloneRequired()
+    {
+        return GetClonerState().IsNeedToCloneGame();
+    }
+
+    /// <summary>cache hit: ไม่ต้อง clone/rewrite ทำแค่โหลด MonoGame.Framework ให้พร้อมก่อนเปิด SMAPIActivity</summary>
+    public static void LoadCachedAssemblies()
+    {
+        Console.WriteLine("Game files are up to date (cached)");
+        GameAssemblyManager.LoadAssembly(GameAssemblyManager.MonoGameDLLFileName);
+    }
+
     public static void Setup()
     {
         ClonerState clonerState = GetClonerState();
