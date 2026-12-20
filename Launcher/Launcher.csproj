@@ -122,9 +122,4 @@
 			<PackagePath>\</PackagePath>
 		</None>
 	</ItemGroup>
-	<!-- mgcb tools ไม่ได้ใช้ใน build ปกติ: ข้ามใน Dev เพื่อตัดเวลาออก -->
-	<Target Name="RestoreDotnetTools" BeforeTargets="Restore" Condition="'$(Configuration)' != 'Dev'">
-		<Message Text="Restoring dotnet tools" Importance="High" />
-		<Exec Command="dotnet tool restore" />
-	</Target>
 </Project>

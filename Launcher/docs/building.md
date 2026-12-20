@@ -350,7 +350,8 @@ The Play Store version of Stardew Valley uses split APKs:
 ### Minor Fixes
 
 **`Launcher/Launcher.csproj`**
-- `RestoreDotnetTools` target — runs `dotnet tool restore` before Restore, skipped when `Configuration` is `Dev`
+- No dotnet local tools: the mgcb tool manifest (`Launcher/.config/dotnet-tools.json`) and its
+  `RestoreDotnetTools` target were removed because the project builds no MonoGame content pipeline
 
 ---
 
@@ -375,12 +376,6 @@ The Android workload is not installed. Run `dotnet workload install android`.
 ### `HarmonyException: Cannot create an instance of System.Reflection.Emit.LocalBuilder`
 
 The Harmony/MonoMod libraries are not .NET 9 compatible. Replace `SharedLibs/` with .NET 9-compatible builds (see step 3). Also ensure the custom Mono runtime is installed in the SDK pack (see step 2).
-
-### `dotnet tool restore` fails during build
-
-The `RestoreDotnetTools` target runs `dotnet tool restore` only for non-Dev configurations. The tool
-restore is for development tooling and is not required for the build; a failure surfaces as a build
-error only outside `Dev`.
 
 ### `ArgumentOutOfRangeException` during assembly cloning
 

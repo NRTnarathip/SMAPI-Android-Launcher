@@ -67,8 +67,6 @@ dotnet build Launcher/Launcher.csproj -c "Dev" `
 - **Dev build รันเกมได้จริง** เหมือน Release (clone + Harmony patch + SMAPI ครบ) — `DEBUG`
   ใช้แค่เปิด adb command bridge (`McpDebugReceiver`) ไม่มีการบล็อกการเข้าเกม
 - `tools.cmd` auto-detect SDK/JDK/ADB; override ด้วย `ANDROID_HOME`/`ANDROID_SDK_ROOT`, `JAVA_HOME`, `ANDROID_SERIAL`
-- `RestoreDotnetTools` (target ใน csproj) รัน `dotnet tool restore` เมื่อ config ไม่ใช่ Dev —
-  ถ้าล้มเหลวและไม่เกี่ยวกับงาน ให้รายงาน ไม่ต้องแก้ถาวร
 
 `Dev` แทนที่ `Debug` เดิมทั้งหมด (fast deploy ใช้กับ workflow ตรวจ UI บนเครื่องจริงไม่ได้) และ `Release` ใช้เฉพาะตอนปล่อย build
 โดยไม่ต้องแก้อะไรใน csproj
