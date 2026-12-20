@@ -33,23 +33,6 @@ public class SMAPIActivity : AndroidGameActivity
 {
     public static SMAPIActivity Instance { get; private set; }
 
-    public void SetGameInputEnabled(bool enabled)
-    {
-        RunOnUiThread(() => ApplyGameInputEnabled(enabled));
-    }
-
-    void ApplyGameInputEnabled(bool enabled)
-    {
-        if (Window is null)
-            return;
-
-        if (enabled)
-            Window.ClearFlags(WindowManagerFlags.NotTouchable);
-        else
-            Window.SetFlags(WindowManagerFlags.NotTouchable, WindowManagerFlags.NotTouchable);
-        Console.WriteLine("SMAPIActivity input " + (enabled ? "enabled" : "disabled"));
-    }
-
     protected override void OnCreate(Bundle bundle)
     {
         // เกมรัน update/render บน dedicated thread; main thread ว่างสำหรับ lifecycle/input/overlay
@@ -57,9 +40,6 @@ public class SMAPIActivity : AndroidGameActivity
         RenderOnUIThread = false;
         base.OnCreate(bundle);
         Console.WriteLine("SMAPIActivity.OnCreate() RenderOnUIThread=" + RenderOnUIThread);
-        // กัน ANR ตอน main thread ค้างโหลด mod/asset: window รับ touch/hover ไม่ได้จนกว่าเกมพร้อม
-        InputGateTool.Reset();
-        SetGameInputEnabled(false);
 
         //activity ถูกสร้างซ้ำใน process ที่ init เกมไปแล้ว (เช่น "Don't keep activities")
         //init ซ้ำไม่ได้ ต้องฆ่า process ให้ระบบเปิด activity ใหม่ใน process สะอาด
@@ -90,7 +70,6 @@ public class SMAPIActivity : AndroidGameActivity
 
             //Prepare Assemblies && fix bug
             GameAssemblyManager.LoadAssembly(GameAssemblyManager.StardewDllName);
-            InputGateTool.Apply(harmony);
             RenderThreadTool.Apply(harmony);
 
             //setup Activity

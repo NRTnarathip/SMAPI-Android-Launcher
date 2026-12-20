@@ -142,7 +142,7 @@ a background task enumerates every file under every mod sequentially on each
 `RefreshMods` (startup, Mods tab open, after install). Cache per-mod sizes and only
 recompute changed mods, or compute lazily when sorting by size.
 
-### 13. SMAPI/game startup work runs on the main thread — input gated during load (2026-12-20)
+### 13. SMAPI/game startup work runs on the main thread — game loop moved off the UI thread (2026-12-20)
 `Launcher/Game/SMAPIActivity.cs:59-100,327-347` — `Harmony.PatchAll`,
 `Assembly.LoadFrom(StardewValley.dll)`, `MainActivityPatcher.Apply`,
 `NativeLibManager.Loads`, `Assembly.LoadFrom(StardewModdingAPI.dll)` and the reflected
@@ -161,12 +161,10 @@ to call `Resume()` first when `RenderOnUIThread` is false. `Game1.IsOnMainThread
 `!Thread.CurrentThread.IsBackground`, which is false on MonoGame's background worker and made
 Stardew skip `PushUIMode`/`SetRenderTarget` (black screen); the same tool binds the thread that
 runs `Game.DoInitialize`/`DoUpdate` and prefixes `Game1.IsOnMainThread()` to return true only on
-that game thread. In addition, `SMAPIActivity` starts
-with the window `NotTouchable`, and `Launcher/Game/InputGateTool.cs` (Harmony prefix on
-`Game1.Instance_Update`) keeps it that way until the title menu is ready and again during
-`loadingMode (6)`; it clears the flag for title/playing. Input events are not dispatched to the
-window while the main thread can stall, so the ANR dialog does not appear; touch works again
-once the title menu or a save is ready.
+that game thread. The earlier `InputGateTool` / `NotTouchable` input gate was removed once the
+game loop left the UI thread: an 8 s freeze on the game thread during loading with touch spam
+every 0.2 s produced 64 delivered touch events and no ANR (no new dropbox ANR, no
+`is unresponsive`), so the window stays touchable throughout.
 
 ### 14. Asset open hook does path work on every asset
 `Launcher/Game/GameAssetManager.cs:21-46` — the Harmony prefix on
