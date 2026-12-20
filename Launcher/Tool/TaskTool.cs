@@ -71,24 +71,14 @@ internal static class TaskTool
 
     public static void RunMainThread(Action func)
     {
-        bool doneMainThread = false;
-        if (MainThread.IsMainThread == false)
-        {
-            MainThread.BeginInvokeOnMainThread(() =>
-            {
-                func();
-                doneMainThread = true;
-            });
-        }
-        else
+        if (MainThread.IsMainThread)
         {
             func();
-            doneMainThread = true;
+            return;
         }
 
-        while (!doneMainThread)
-        {
-        }
+        // Block the calling thread until the main thread runs the action; the wait parks instead of spinning.
+        MainThread.InvokeOnMainThreadAsync(func).GetAwaiter().GetResult();
     }
 
     public static void NewLine(string msg)
