@@ -54,20 +54,21 @@ Fixed:
   DLL length + last-write time (invalidates on install/uninstall), and `SMAPIInfoCard`
   loads that metadata on a background `Task` before updating the card and update check.
 - `LogPage` no longer reloads in its constructor (the tab's `ShowPage` still calls
-  `Reload()`; item 3 remains for making that read off the UI thread) and exposes
+  `Reload()`; item 3 covers moving that read off the UI thread) and exposes
   `SetModNames` so log links fill in when the mod scan completes later.
 
 Measured on the POCO F3: `LauncherActivity` displayed went from ~1.39 s to ~678 ms on the
 observed runs; startup logcat no longer shows `Refresh Mods` until the Mods tab (or a Log
 mod link) needs it. All five tabs, the JSON editor, and Play Game were checked on device.
 
-### 3. `LogPage.Reload` reads and parses the whole SMAPI log on the UI thread
-`Launcher/UI/Pages/LogPage.cs:308-360` — `File.ReadAllLines` loads the complete log
-before trimming to the last 5000 lines, `LogEntry.Parse` runs per line, then
-`BuildFilteredLines` runs in `RefreshView`. Called every time the Log tab is selected.
+### 3. `LogPage.Reload` reads and parses the whole SMAPI log on the UI thread — fixed 2026-12-20
+`Launcher/UI/Pages/LogPage.cs` — `File.ReadAllLines` loaded the complete log before trimming
+to the last 5000 lines, `LogEntry.Parse` ran per line, then `BuildFilteredLines` ran in
+`RefreshView`; it ran every time the Log tab was selected.
 
-Fix: read the tail off the main thread (or stream backwards), parse off the UI thread,
-then submit to the adapter on the UI thread.
+Fixed: `Reload` reads the file and parses the last 5000 lines on a background `Task`, then
+applies the lines, meta line and scroll restore on the main thread with a refresh token
+(a newer `Reload` discards a stale result).
 
 ### 4. Log row binding is O(mod names) per row
 `Launcher/UI/LogEntryAdapter.cs:72,109-155` — every bind calls

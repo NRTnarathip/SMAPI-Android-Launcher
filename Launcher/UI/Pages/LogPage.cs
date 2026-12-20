@@ -10,6 +10,7 @@ using Launcher.Tool;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Threading.Tasks;
 using Xamarin.Essentials;
 
 namespace Launcher.UI.Pages;
@@ -51,6 +52,7 @@ internal sealed class LogPage : LinearLayout
 
     int _filterMask;
     int _page;
+    int _refreshToken;
     string _emptyDetailText = "";
 
     public LogPage(Context context) : base(context)
@@ -326,40 +328,59 @@ internal sealed class LogPage : LinearLayout
                 savedOffset = first.Top - _list.PaddingTop;
         }
 
+        int token = ++_refreshToken;
         string path = SmapiLogTool.GetLogFilePath();
-        _allLines.Clear();
-        _emptyDetailText = "";
 
-        if (File.Exists(path) is false)
+        // อ่านไฟล์ + parse บรรทัดนอก UI thread (log อาจยาวหลายพันบรรทัด)
+        Task.Run(() =>
         {
-            _metaText.Text = "No SMAPI log found";
-            _emptyDetailText = path;
-            _page = 0;
-            RefreshView(scrollToTop: false);
-            return;
-        }
+            var lines = new List<LogEntry>();
+            string meta;
+            string emptyDetail = "";
+            bool missing = File.Exists(path) is false;
 
-        try
-        {
-            string[] rawLines = File.ReadAllLines(path);
-            int start = Math.Max(0, rawLines.Length - MaxLines);
-            for (int i = start; i < rawLines.Length; i++)
-                _allLines.Add(LogEntry.Parse(rawLines[i]));
+            if (missing)
+            {
+                meta = "No SMAPI log found";
+                emptyDetail = path;
+            }
+            else
+            {
+                try
+                {
+                    string[] rawLines = File.ReadAllLines(path);
+                    int start = Math.Max(0, rawLines.Length - MaxLines);
+                    for (int i = start; i < rawLines.Length; i++)
+                        lines.Add(LogEntry.Parse(rawLines[i]));
 
-            var info = new FileInfo(path);
-            string meta = $"{rawLines.Length:N0} lines · {info.Length / 1024f:F1} KB · {info.LastWriteTime:dd/MM/yyyy HH:mm}";
-            if (start > 0)
-                meta += $" · last {MaxLines:N0}";
-            _metaText.Text = meta;
-        }
-        catch (Exception ex)
-        {
-            _metaText.Text = "Failed to read log";
-            _emptyDetailText = ex.Message;
-        }
+                    var info = new FileInfo(path);
+                    meta = $"{rawLines.Length:N0} lines · {info.Length / 1024f:F1} KB · {info.LastWriteTime:dd/MM/yyyy HH:mm}";
+                    if (start > 0)
+                        meta += $" · last {MaxLines:N0}";
+                }
+                catch (Exception ex)
+                {
+                    meta = "Failed to read log";
+                    emptyDetail = ex.Message;
+                }
+            }
 
-        RefreshView(scrollToTop: false);
-        RestoreScroll(savedPosition, savedOffset);
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                if (token != _refreshToken)
+                    return;
+
+                _allLines.Clear();
+                _allLines.AddRange(lines);
+                _metaText.Text = meta;
+                _emptyDetailText = emptyDetail;
+                if (missing)
+                    _page = 0;
+
+                RefreshView(scrollToTop: false);
+                RestoreScroll(savedPosition, savedOffset);
+            });
+        });
     }
 
     /// <summary>คืนตำแหน่ง scroll ของหน้าเดิมหลัง reload เนื้อหา</summary>
