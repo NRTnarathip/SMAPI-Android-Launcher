@@ -151,11 +151,22 @@ Android UI thread, so a single load frame longer than 5 s (e.g. mod/asset init) 
 Android report an input-dispatch ANR if touch or hover is pending; MIUI then re-shows its
 dialog after "Wait" until the process is restarted.
 
-Fixed: `SMAPIActivity` starts with the window `NotTouchable`, and `Launcher/Game/InputGateTool.cs`
-(Harmony prefix on `Game1.Instance_Update`) keeps it that way until the title menu is ready
-and again during `loadingMode (6)`; it clears the flag for title/playing. Input events are not
-dispatched to the window while the main thread can stall, so the ANR dialog does not appear;
-touch works again once the title menu or a save is ready.
+Fixed: `SMAPIActivity` sets `RenderOnUIThread = false` before `base.OnCreate`, so MonoGame runs
+update/render on its dedicated game worker thread instead of dispatching every frame to the
+Android UI thread; the UI thread stays free for lifecycle/input/overlays and a slow load frame
+no longer blocks input dispatch. `MonoGameAndroidGameView.Run()` starts its worker while the
+state is still `Exited_GameThread` (the loop cancels itself before `OnResume` calls `Resume()`,
+which showed as a black screen), so `Launcher/Game/RenderThreadTool.cs` Harmony-prefixes `Run()`
+to call `Resume()` first when `RenderOnUIThread` is false. `Game1.IsOnMainThread()` checks
+`!Thread.CurrentThread.IsBackground`, which is false on MonoGame's background worker and made
+Stardew skip `PushUIMode`/`SetRenderTarget` (black screen); the same tool binds the thread that
+runs `Game.DoInitialize`/`DoUpdate` and prefixes `Game1.IsOnMainThread()` to return true only on
+that game thread. In addition, `SMAPIActivity` starts
+with the window `NotTouchable`, and `Launcher/Game/InputGateTool.cs` (Harmony prefix on
+`Game1.Instance_Update`) keeps it that way until the title menu is ready and again during
+`loadingMode (6)`; it clears the flag for title/playing. Input events are not dispatched to the
+window while the main thread can stall, so the ANR dialog does not appear; touch works again
+once the title menu or a save is ready.
 
 ### 14. Asset open hook does path work on every asset
 `Launcher/Game/GameAssetManager.cs:21-46` — the Harmony prefix on
