@@ -581,8 +581,9 @@ internal sealed class ModManagerPage : LinearLayout
             {
                 var manifestFiles = new List<string>();
                 ModTool.FindManifestFile(ModTool.ModsDir, manifestFiles);
+                var disabledMods = DisabledModsSnapshot.Load();
                 for (int i = 0; i < manifestFiles.Count; i++)
-                    mods.Add(new ModInfo(manifestFiles[i]));
+                    mods.Add(new ModInfo(manifestFiles[i], disabledMods));
             }
             catch (Exception ex)
             {
