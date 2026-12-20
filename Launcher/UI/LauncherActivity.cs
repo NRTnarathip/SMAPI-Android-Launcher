@@ -207,14 +207,15 @@ public class LauncherActivity : AppCompatActivity
     public string CurrentPageName { get; private set; } = "home";
 
     private FrameLayout _container = null!;
-    private View _homePage = null!;
-    private ModManagerPage _modPage = null!;
-    private SaveManagerPage _savePage = null!;
-    private LogPage _logPage = null!;
-    private SettingsPage _settingsPage = null!;
-    private ModJsonEditorPage _jsonEditorPage = null!;
+    private View _homePage;
+    private ModManagerPage _modPage;
+    private SaveManagerPage _savePage;
+    private LogPage _logPage;
+    private SettingsPage _settingsPage;
+    private ModJsonEditorPage _jsonEditorPage;
     private LinearLayout _nav = null!;
     private LinearLayout _navContainer = null!;
+    private int _jsonBottomInset;
     private readonly List<(int Id, ImageView Icon, TextView Label)> _navItems = new();
     // static เพื่อคงแท็บเดิมหลัง Recreate ตอนสลับธีม
     private static int _selectedNavId = HomeId;
@@ -225,20 +226,7 @@ public class LauncherActivity : AppCompatActivity
         _container.LayoutParameters = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MatchParent, 0, 1f);
 
-        _homePage = new HomePage(this);
-        _modPage = new ModManagerPage(this);
-        _savePage = new SaveManagerPage(this);
-        _logPage = new LogPage(this);
-        _settingsPage = new SettingsPage(this);
-        _container.AddView(_homePage);
-        _container.AddView(_modPage);
-        _container.AddView(_savePage);
-        _container.AddView(_logPage);
-        _container.AddView(_settingsPage);
-
-        // sub-page: เพิ่มเป็นตัวสุดท้ายเพื่อให้วาดทับหน้าที่ถูกซ่อนอยู่
-        _jsonEditorPage = new ModJsonEditorPage(this) { Visibility = ViewStates.Gone };
-        _container.AddView(_jsonEditorPage);
+        // สร้างหน้าตอนเปิดแท็บครั้งแรก (ดู EnsurePage) — startup จึงสร้างแค่หน้าที่แสดงอยู่
 
         // Bottom navigation ทำเองแบบ compact (M3 BottomNavigationView ล็อก minHeight 80dp
         // และเหลือแถบว่างใต้ label ที่ปรับไม่ได้)
@@ -276,26 +264,110 @@ public class LauncherActivity : AppCompatActivity
         {
             WindowCompat.SetDecorFitsSystemWindows(Window, false);
             ViewCompat.SetOnApplyWindowInsetsListener(root, new SystemBarInsetListener(
-                root, _nav, _jsonEditorPage, UI.Dp(this, 4)));
+                this, root, _nav, UI.Dp(this, 4)));
         }
 
         // run first page
         SelectNavItem(_selectedNavId);
     }
 
+    View EnsurePage(int itemId)
+    {
+        switch (itemId)
+        {
+            case HomeId:
+                if (_homePage is null)
+                {
+                    _homePage = new HomePage(this);
+                    AddPage(_homePage);
+                }
+                return _homePage;
+
+            case ModManagerId:
+                if (_modPage is null)
+                {
+                    _modPage = new ModManagerPage(this);
+                    _modPage.OnModsLoaded = SyncLogModNames;
+                    AddPage(_modPage);
+                }
+                return _modPage;
+
+            case SaveManagerId:
+                if (_savePage is null)
+                {
+                    _savePage = new SaveManagerPage(this);
+                    AddPage(_savePage);
+                }
+                return _savePage;
+
+            case LogPageId:
+                if (_logPage is null)
+                {
+                    _logPage = new LogPage(this);
+                    AddPage(_logPage);
+                }
+                return _logPage;
+
+            case SettingsPageId:
+                if (_settingsPage is null)
+                {
+                    _settingsPage = new SettingsPage(this);
+                    AddPage(_settingsPage);
+                }
+                return _settingsPage;
+
+            default:
+                return null;
+        }
+    }
+
+    ModJsonEditorPage EnsureJsonEditorPage()
+    {
+        if (_jsonEditorPage is null)
+        {
+            _jsonEditorPage = new ModJsonEditorPage(this)
+            {
+                Visibility = ViewStates.Gone
+            };
+            _jsonEditorPage.SetPadding(0, 0, 0, _jsonBottomInset);
+            _container.AddView(_jsonEditorPage);
+        }
+        return _jsonEditorPage;
+    }
+
+    void AddPage(View page)
+    {
+        page.Visibility = ViewStates.Gone;
+        var lp = page.LayoutParameters ?? new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent);
+
+        // sub-page (json editor) ต้องอยู่ตัวสุดท้ายเสมอเพื่อวาดทับหน้าอื่น
+        int jsonIndex = _jsonEditorPage is null ? -1 : _container.IndexOfChild(_jsonEditorPage);
+        if (jsonIndex >= 0)
+            _container.AddView(page, jsonIndex, lp);
+        else
+            _container.AddView(page, lp);
+    }
+
+    void SyncLogModNames()
+    {
+        if (_logPage is not null && _modPage is not null)
+            _logPage.SetModNames(_modPage.GetModNames());
+    }
+
     /// <summary>กัน bottom nav จมใต้ system nav bar และดัน content พ้น status bar</summary>
     sealed class SystemBarInsetListener : Java.Lang.Object, IOnApplyWindowInsetsListener
     {
+        readonly LauncherActivity _activity;
         readonly View _root;
         readonly LinearLayout _nav;
-        readonly View _config;
         readonly int _navPad;
 
-        public SystemBarInsetListener(View root, LinearLayout nav, View config, int navPad)
+        public SystemBarInsetListener(LauncherActivity activity, View root, LinearLayout nav, int navPad)
         {
+            _activity = activity;
             _root = root;
             _nav = nav;
-            _config = config;
             _navPad = navPad;
         }
 
@@ -305,7 +377,8 @@ public class LauncherActivity : AppCompatActivity
             _root.SetPadding(0, bars.Top, 0, 0);
             _nav.SetPadding(0, _navPad, 0, _navPad + bars.Bottom);
             // sub-page ที่ซ่อน bottom nav ต้องกันระยะ nav bar เอง
-            _config.SetPadding(0, 0, 0, bars.Bottom);
+            _activity._jsonBottomInset = bars.Bottom;
+            _activity._jsonEditorPage?.SetPadding(0, 0, 0, bars.Bottom);
             return insets;
         }
     }
@@ -361,14 +434,16 @@ public class LauncherActivity : AppCompatActivity
 
     private void ShowPage(int itemId)
     {
-        _jsonEditorPage.Visibility = ViewStates.Gone;
+        if (_jsonEditorPage is not null)
+            _jsonEditorPage.Visibility = ViewStates.Gone;
         _navContainer.Visibility = ViewStates.Visible;
 
-        _homePage.Visibility = itemId == HomeId ? ViewStates.Visible : ViewStates.Gone;
-        _modPage.Visibility = itemId == ModManagerId ? ViewStates.Visible : ViewStates.Gone;
-        _savePage.Visibility = itemId == SaveManagerId ? ViewStates.Visible : ViewStates.Gone;
-        _logPage.Visibility = itemId == LogPageId ? ViewStates.Visible : ViewStates.Gone;
-        _settingsPage.Visibility = itemId == SettingsPageId ? ViewStates.Visible : ViewStates.Gone;
+        EnsurePage(itemId);
+        SetPageVisibility(_homePage, itemId == HomeId);
+        SetPageVisibility(_modPage, itemId == ModManagerId);
+        SetPageVisibility(_savePage, itemId == SaveManagerId);
+        SetPageVisibility(_logPage, itemId == LogPageId);
+        SetPageVisibility(_settingsPage, itemId == SettingsPageId);
 
         if (itemId == LogPageId)
             _logPage.Reload();
@@ -391,6 +466,12 @@ public class LauncherActivity : AppCompatActivity
         };
     }
 
+    static void SetPageVisibility(View page, bool visible)
+    {
+        if (page is not null)
+            page.Visibility = visible ? ViewStates.Visible : ViewStates.Gone;
+    }
+
     /// <summary>นำทางไปหน้าที่กำหนด (ใช้โดย McpDebugReceiver) — ต้องเรียกบน main thread</summary>
     public void NavigateTo(int itemId)
     {
@@ -401,26 +482,34 @@ public class LauncherActivity : AppCompatActivity
     }
 
     /// <summary>ชื่อม็อดที่ติดตั้งอยู่ (ให้หน้า Log เอาไป highlight)</summary>
-    public IReadOnlyList<string> InstalledModNames => _modPage.GetModNames();
+    public IReadOnlyList<string> InstalledModNames
+    {
+        get
+        {
+            var modPage = (ModManagerPage)EnsurePage(ModManagerId);
+            modPage.EnsureLoaded();
+            return modPage.GetModNames();
+        }
+    }
 
     /// <summary>ไปหน้า Mods แล้วเลื่อนไปที่ mod ที่ชื่อตรงกัน (ใช้เมื่อกดชื่อม็อดใน log)</summary>
     public void OpenMod(string modName)
     {
         NavigateTo(ModManagerId);
-        _modPage.ScrollToMod(modName);
+        _modPage?.ScrollToMod(modName);
     }
 
     /// <summary>เปิดหน้าแก้ JSON ของ mod (sub-page ของแท็บ Mods)</summary>
     public void ShowModJsonEditor(ModInfo mod)
     {
         ShowJsonEditorPage();
-        _jsonEditorPage.Open(mod);
+        EnsureJsonEditorPage().Open(mod);
     }
 
     /// <summary>เปิด editor ของไฟล์ JSON ตาม path ตรง ๆ (ใช้โดย McpDebugReceiver)</summary>
     public bool ShowJsonFileEditor(string filePath)
     {
-        if (!_jsonEditorPage.OpenFile(filePath))
+        if (!EnsureJsonEditorPage().OpenFile(filePath))
             return false;
 
         ShowJsonEditorPage();
@@ -430,15 +519,17 @@ public class LauncherActivity : AppCompatActivity
     void ShowJsonEditorPage()
     {
         SelectNavItem(ModManagerId);
-        _modPage.Visibility = ViewStates.Gone;
-        _jsonEditorPage.Visibility = ViewStates.Visible;
+        var jsonEditor = EnsureJsonEditorPage();
+        if (_modPage is not null)
+            _modPage.Visibility = ViewStates.Gone;
+        jsonEditor.Visibility = ViewStates.Visible;
         _navContainer.Visibility = ViewStates.Gone;
         CurrentPageName = "mod-config";
     }
 
     public override void OnBackPressed()
     {
-        if (_jsonEditorPage.Visibility == ViewStates.Visible)
+        if (_jsonEditorPage is not null && _jsonEditorPage.Visibility == ViewStates.Visible)
         {
             if (_jsonEditorPage.HandleBack())
                 return;

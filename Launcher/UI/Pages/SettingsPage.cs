@@ -12,6 +12,8 @@ using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Threading.Tasks;
+using Xamarin.Essentials;
 using Orientation = Android.Widget.Orientation;
 using SwitchCompat = AndroidX.AppCompat.Widget.SwitchCompat;
 
@@ -27,6 +29,7 @@ internal sealed class SettingsPage : LinearLayout
     readonly SwitchCompat _smapiAdb;
     readonly SwitchCompat _smapiRewriteCacheEnabled;
     bool _updatingSmapiToggles;
+    int _smapiRefreshToken;
 
     public SettingsPage(Context context) : base(context)
     {
@@ -176,37 +179,57 @@ internal sealed class SettingsPage : LinearLayout
     /// <summary>อ่านค่าจาก files/.smapi/settings.json (ไฟล์ถูกสร้างโดย SMAPI ตอนเริ่มเกมครั้งแรก)</summary>
     void RefreshSmapiFields()
     {
-        _updatingSmapiToggles = true;
-        bool available = false;
-        try
-        {
-            var settings = JObject.Parse(File.ReadAllText(SmapiSettingsPath));
-            _smapiAdb.Checked = settings.Value<bool?>("Adb") ?? false;
-            var rewriteCache = settings["RewriteCache"] as JObject;
-            _smapiRewriteCacheEnabled.Checked = rewriteCache?.Value<bool?>("Enabled") ?? true;
-            available = true;
-        }
-        catch
-        {
-            // missing or invalid settings.json: disable toggles until SMAPI creates it
-            _smapiAdb.Checked = false;
-            _smapiRewriteCacheEnabled.Checked = false;
-        }
-        finally
-        {
-            _updatingSmapiToggles = false;
-        }
+        int token = ++_smapiRefreshToken;
 
-        _smapiAdb.Enabled = available;
-        _smapiRewriteCacheEnabled.Enabled = available;
-        _smapiAdb.Alpha = available ? 1f : 0.4f;
-        _smapiRewriteCacheEnabled.Alpha = available ? 1f : 0.4f;
+        Task.Run(() =>
+        {
+            bool available = false;
+            bool adb = false;
+            bool rewriteCacheEnabled = true;
+            try
+            {
+                var settings = JObject.Parse(File.ReadAllText(SmapiSettingsPath));
+                adb = settings.Value<bool?>("Adb") ?? false;
+                var rewriteCache = settings["RewriteCache"] as JObject;
+                rewriteCacheEnabled = rewriteCache?.Value<bool?>("Enabled") ?? true;
+                available = true;
+            }
+            catch
+            {
+                // missing or invalid settings.json: disable toggles until SMAPI creates it
+            }
+
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                if (token != _smapiRefreshToken)
+                    return;
+
+                _updatingSmapiToggles = true;
+                try
+                {
+                    _smapiAdb.Checked = available && adb;
+                    _smapiRewriteCacheEnabled.Checked = available && rewriteCacheEnabled;
+                }
+                finally
+                {
+                    _updatingSmapiToggles = false;
+                }
+
+                _smapiAdb.Enabled = available;
+                _smapiRewriteCacheEnabled.Enabled = available;
+                _smapiAdb.Alpha = available ? 1f : 0.4f;
+                _smapiRewriteCacheEnabled.Alpha = available ? 1f : 0.4f;
+            });
+        });
     }
 
     void SaveSmapiToggle(SwitchCompat toggle, bool value, Action<JObject, bool> update)
     {
         if (_updatingSmapiToggles)
             return;
+
+        // toggle ที่ผู้ใช้เพิ่งแก้ชนะผล refresh ที่ยังโหลดค้างอยู่
+        _smapiRefreshToken++;
 
         try
         {

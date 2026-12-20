@@ -7,6 +7,7 @@ using Android.Widget;
 using Octokit;
 using System;
 using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 using Xamarin.Essentials;
 
 namespace Launcher.UI;
@@ -27,6 +28,7 @@ public class SMAPIInfoCard : InfoCard
     readonly Button _uninstallButton;
     readonly Button _updateButton;
     UpdateState _updateState;
+    int _refreshToken;
 
     public SMAPIInfoCard(Context context) : base(context)
     {
@@ -77,13 +79,13 @@ public class SMAPIInfoCard : InfoCard
 
     public void Refresh()
     {
-        var installed = SMAPIInstaller.IsInstalled;
-        var buildCode = SMAPIInstaller.GetBuildCode();
+        int token = ++_refreshToken;
+        bool installed = SMAPIInstaller.IsInstalled;
 
-        _currentVersion.Text = SMAPIInstaller.GetCurrentVersionDisplay();
+        _currentVersion.Text = "…";
         _gitLatestVersion.Text = "-";
-        _buildCode.Text = buildCode.ToString();
-        _buildDate.Text = FormatBuildDate(buildCode);
+        _buildCode.Text = "…";
+        _buildDate.Text = "…";
         SetStatus(_status, installed, L10nTool.T("Installed"), L10nTool.T("Missing"));
 
         _installButton.Text = installed ? L10nTool.T("Reinstall") : L10nTool.T("Install");
@@ -93,8 +95,27 @@ public class SMAPIInfoCard : InfoCard
         // ข้อมูล release เก่าอาจไม่ตรงกับเวอร์ชันที่เพิ่งติดตั้ง ให้เช็คใหม่ก่อนเสมอ
         SetUpdateState(UpdateState.Idle);
         UpdateCheckVisibility();
-        if (Connectivity.NetworkAccess == NetworkAccess.Internet)
-            OnClickCheckUpdate(null, null);
+
+        // อ่าน metadata SMAPI (Mono.Cecil) นอก UI thread แล้วค่อยอัปเดตการ์ด
+        Task.Run(() =>
+        {
+            string display = SMAPIInstaller.GetCurrentVersionDisplay();
+            long buildCode = SMAPIInstaller.GetBuildCode();
+
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                if (token != _refreshToken)
+                    return;
+
+                _currentVersion.Text = display;
+                _buildCode.Text = buildCode.ToString();
+                _buildDate.Text = FormatBuildDate(buildCode);
+                SetUpdateState(UpdateState.Idle);
+                UpdateCheckVisibility();
+                if (Connectivity.NetworkAccess == NetworkAccess.Internet)
+                    OnClickCheckUpdate(null, null);
+            });
+        });
     }
 
     protected override void OnAttachedToWindow()

@@ -54,6 +54,13 @@ internal sealed class ModManagerPage : LinearLayout
     private bool _sortDescending = true;
     private int _page;
     private int _blinkToken;
+    private int _refreshToken;
+    private bool _loading;
+    private bool _loadedOnce;
+    private string _pendingScrollToMod;
+
+    /// <summary>เรียกบน UI thread หลังโหลดรายการ mod รอบล่าสุดเสร็จ (ให้หน้า Log อัปเดตชื่อ mod ที่ highlight)</summary>
+    public Action OnModsLoaded { get; set; }
 
     public ModManagerPage(Context context) : base(context)
     {
@@ -186,6 +193,8 @@ internal sealed class ModManagerPage : LinearLayout
         body.AddView(emptyView, new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MatchParent,
             ViewGroup.LayoutParams.MatchParent));
+        // ซ่อนไว้ก่อนจนกว่า refresh รอบแรกจะเสร็จ (กัน "No mods found." แวบขึ้นระหว่างโหลด)
+        _emptyView.Visibility = ViewStates.Gone;
 
         // scrollbar อยู่ชิดขอบขวาจอ (thumb อยู่ในช่องว่าง 8dp ของการ์ดพอดี ไม่ทับสวิตช์)
         _scrollBar = RecyclerScrollBar.Attach(body, _list);
@@ -201,11 +210,17 @@ internal sealed class ModManagerPage : LinearLayout
         AddView(_pager, new LayoutParams(
             ViewGroup.LayoutParams.MatchParent,
             ViewGroup.LayoutParams.WrapContent));
-
-        RefreshMods();
     }
 
     public void Refresh() => RefreshMods();
+
+    /// <summary>โหลดรายการครั้งแรกถ้ายังไม่เคยโหลด (ใช้เมื่อต้องใช้ชื่อ mod โดยไม่เปิดแท็บ Mods)</summary>
+    public void EnsureLoaded()
+    {
+        if (_loadedOnce || _loading)
+            return;
+        RefreshMods();
+    }
 
     /// <summary>ชื่อม็อดที่ติดตั้งอยู่ทั้งหมด (ใช้ให้ log รู้ว่าจะ highlight ชื่อไหน)</summary>
     public IReadOnlyList<string> GetModNames()
@@ -222,6 +237,19 @@ internal sealed class ModManagerPage : LinearLayout
     {
         if (_searchInput.Text?.Length > 0)
             _searchInput.Text = "";
+
+        _pendingScrollToMod = modName;
+        if (_loading is false)
+            ApplyPendingScroll();
+    }
+
+    /// <summary>ทำ scroll-to-mod ที่ค้างอยู่หลังรายการโหลดเสร็จ (ตอนกดชื่อ mod จากหน้า Log)</summary>
+    void ApplyPendingScroll()
+    {
+        string modName = _pendingScrollToMod;
+        if (modName is null)
+            return;
+        _pendingScrollToMod = null;
 
         int index = _visibleMods.FindIndex(m =>
             string.Equals(m.NameUIText, modName, StringComparison.OrdinalIgnoreCase));
@@ -539,32 +567,53 @@ internal sealed class ModManagerPage : LinearLayout
                 savedOffset = first.Top - _list.PaddingTop;
         }
 
-        var sw = System.Diagnostics.Stopwatch.StartNew();
-        //clear first
-        _mods.Clear();
+        int token = ++_refreshToken;
+        _loading = true;
 
-        try
+        // สแกนโฟลเดอร์ + parse manifest นอก UI thread แล้วค่อยอัปเดต list บน main thread
+        Task.Run(() =>
         {
-            var manifestFiles = new List<string>();
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            var mods = new List<ModInfo>();
+            Exception error = null;
             Console.WriteLine("Start Refresh Mods..");
-            ModTool.FindManifestFile(ModTool.ModsDir, manifestFiles);
-            for (int i = 0; i < manifestFiles.Count; i++)
+            try
             {
-                var mod = new ModInfo(manifestFiles[i]);
-                _mods.Add(mod);
+                var manifestFiles = new List<string>();
+                ModTool.FindManifestFile(ModTool.ModsDir, manifestFiles);
+                for (int i = 0; i < manifestFiles.Count; i++)
+                    mods.Add(new ModInfo(manifestFiles[i]));
             }
-        }
-        catch (Exception ex)
-        {
-            ErrorDialogTool.Show(ex);
-        }
+            catch (Exception ex)
+            {
+                error = ex;
+                Console.WriteLine("Refresh Mods failed: " + ex);
+            }
+            long elapsed = sw.ElapsedMilliseconds;
 
-        //refresh
-        ApplyList();
-        UpdateFilterChips();
-        RestoreScroll(savedPage, savedPosition, savedOffset);
-        Console.WriteLine($"Refresh Mods done: {_mods.Count} mods in {sw.ElapsedMilliseconds} ms");
-        RecomputeModSizes();
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                if (token != _refreshToken)
+                    return;
+
+                _loading = false;
+                _loadedOnce = true;
+                if (error is not null)
+                    ErrorDialogTool.Show(error);
+
+                _mods.Clear();
+                _mods.AddRange(mods);
+
+                //refresh
+                ApplyList();
+                UpdateFilterChips();
+                RestoreScroll(savedPage, savedPosition, savedOffset);
+                Console.WriteLine($"Refresh Mods done: {_mods.Count} mods in {elapsed} ms");
+                RecomputeModSizes(token);
+                ApplyPendingScroll();
+                OnModsLoaded?.Invoke();
+            });
+        });
     }
 
     /// <summary>คืนหน้าและตำแหน่ง scroll ที่กำลังดูอยู่ก่อน refresh</summary>
@@ -588,7 +637,7 @@ internal sealed class ModManagerPage : LinearLayout
     /// คำนวณขนาดโฟลเดอร์ของทุก mod ใน background thread (ใช้แสดงผลและ sort by size)
     /// แล้ว sort + rebind ใหม่บน main thread เมื่อเสร็จ
     /// </summary>
-    void RecomputeModSizes()
+    void RecomputeModSizes(int refreshToken)
     {
         if (_mods.Count == 0)
             return;
@@ -599,7 +648,12 @@ internal sealed class ModManagerPage : LinearLayout
             foreach (var mod in snapshot)
                 mod.ComputeSize();
 
-            MainThread.BeginInvokeOnMainThread(ApplySortInPlace);
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                if (refreshToken != _refreshToken)
+                    return;
+                ApplySortInPlace();
+            });
         });
     }
 

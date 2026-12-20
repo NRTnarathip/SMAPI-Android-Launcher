@@ -153,8 +153,6 @@ internal sealed class LogPage : LinearLayout
         AddView(_pager, new LayoutParams(
             ViewGroup.LayoutParams.MatchParent,
             ViewGroup.LayoutParams.WrapContent));
-
-        Reload();
     }
 
     // ===== Filter =====
@@ -303,6 +301,14 @@ internal sealed class LogPage : LinearLayout
     }
 
     // ===== Load / render =====
+
+    /// <summary>อัปเดตชื่อ mod ที่ใช้ highlight เมื่อรายการ mod โหลดเสร็จทีหลัง</summary>
+    public void SetModNames(IReadOnlyList<string> names)
+    {
+        _adapter.SetModNames(names);
+        if (_adapter.ItemCount > 0)
+            _adapter.NotifyDataSetChanged();
+    }
 
     /// <summary>อ่าน log ใหม่จากดิสก์ (เรียกซ้ำได้ทุกครั้งที่เปิดหน้านี้)</summary>
     public void Reload()

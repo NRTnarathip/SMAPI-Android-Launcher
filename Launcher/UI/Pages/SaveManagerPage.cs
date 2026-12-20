@@ -6,6 +6,8 @@ using Android.Widget;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Threading.Tasks;
+using Xamarin.Essentials;
 
 namespace Launcher.UI.Pages;
 
@@ -19,6 +21,7 @@ internal sealed class SaveManagerPage : LinearLayout
     readonly Context _context;
     readonly LinearLayout _list;
     readonly LinearLayout _empty;
+    int _refreshToken;
 
     public SaveManagerPage(Context context) : base(context)
     {
@@ -52,16 +55,43 @@ internal sealed class SaveManagerPage : LinearLayout
             ViewGroup.LayoutParams.MatchParent));
 
         _empty = CreateEmptyView(context);
+        _empty.Visibility = ViewStates.Gone;
         body.AddView(_empty, new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MatchParent,
             ViewGroup.LayoutParams.MatchParent));
-
-        Refresh();
     }
 
     public void Refresh()
     {
-        var saves = SaveManagerTool.ListSaves();
+        int token = ++_refreshToken;
+
+        // อ่าน save metadata + decode/slice ไอคอนนอก UI thread
+        Task.Run(() =>
+        {
+            List<SaveGameInfo> saves;
+            IconSet icons = null;
+            try
+            {
+                saves = SaveManagerTool.ListSaves();
+                icons = EnsureIcons(_context);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Refresh saves failed: " + ex);
+                saves = new List<SaveGameInfo>();
+            }
+
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                if (token != _refreshToken)
+                    return;
+                RenderSaves(saves, icons);
+            });
+        });
+    }
+
+    void RenderSaves(List<SaveGameInfo> saves, IconSet icons)
+    {
         _list.RemoveAllViews();
 
         var cardParams = new LayoutParams(
@@ -72,7 +102,7 @@ internal sealed class SaveManagerPage : LinearLayout
         };
 
         foreach (var save in saves)
-            _list.AddView(CreateSaveCard(_context, save), cardParams);
+            _list.AddView(CreateSaveCard(_context, save, icons), cardParams);
 
         bool isEmpty = saves.Count == 0;
         _list.Visibility = isEmpty ? ViewStates.Gone : ViewStates.Visible;
@@ -97,7 +127,7 @@ internal sealed class SaveManagerPage : LinearLayout
         return button;
     }
 
-    static LinearLayout CreateSaveCard(Context context, SaveGameInfo save)
+    static LinearLayout CreateSaveCard(Context context, SaveGameInfo save, IconSet icons)
     {
         var card = new LinearLayout(context) { Orientation = Orientation.Horizontal };
         card.SetGravity(GravityFlags.CenterVertical);
@@ -114,9 +144,9 @@ internal sealed class SaveManagerPage : LinearLayout
             ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent)
         { RightMargin = UI.Dp(context, 12) };
 
-        leftColumn.AddView(CreateFarmTypeIcon(context, save.FarmType));
+        leftColumn.AddView(CreateFarmTypeIcon(context, save.FarmType, icons));
 
-        var seasonIcon = CreateSeasonIcon(context, save.HasGameDate ? save.Season : -1);
+        var seasonIcon = CreateSeasonIcon(context, save.HasGameDate ? save.Season : -1, icons);
         if (seasonIcon is not null)
             leftColumn.AddView(seasonIcon, new LinearLayout.LayoutParams(
                 UI.Dp(context, 36), UI.Dp(context, 32))
@@ -234,15 +264,78 @@ internal sealed class SaveManagerPage : LinearLayout
         return card;
     }
 
+    /// <summary>ไอคอน farm/season ที่ slice ไว้แล้ว (decode + pixel scan ทำนอก UI thread)</summary>
+    sealed class IconSet
+    {
+        public Bitmap[] FarmTypes;
+        public Bitmap[] Seasons;
+    }
+
+    static volatile IconSet _icons;
+    static readonly object IconSync = new();
+
+    static IconSet EnsureIcons(Context context)
+    {
+        var icons = _icons;
+        if (icons is not null)
+            return icons;
+
+        lock (IconSync)
+        {
+            if (_icons is not null)
+                return _icons;
+
+            var options = new BitmapFactory.Options { InScaled = false };
+            Bitmap[] seasons = Array.Empty<Bitmap>();
+            var seasonAtlas = BitmapFactory.DecodeResource(
+                context.Resources, Resource.Drawable.seasons, options);
+            if (seasonAtlas is not null)
+            {
+                int cellWidth = seasonAtlas.Width / 4;
+                if (cellWidth > 0)
+                {
+                    seasons = new Bitmap[4];
+                    for (int i = 0; i < seasons.Length; i++)
+                        seasons[i] = Bitmap.CreateBitmap(seasonAtlas, i * cellWidth, 0,
+                            cellWidth, seasonAtlas.Height);
+                }
+            }
+
+            Bitmap[] farmTypes = Array.Empty<Bitmap>();
+            var farmAtlas = BitmapFactory.DecodeResource(
+                context.Resources, Resource.Drawable.farmtypes, options);
+            if (farmAtlas is not null)
+            {
+                var bounds = FindAtlasBounds(farmAtlas);
+                if (bounds.Length > 0)
+                {
+                    farmTypes = new Bitmap[bounds.Length];
+                    for (int i = 0; i < bounds.Length; i++)
+                    {
+                        var b = bounds[i];
+                        farmTypes[i] = Bitmap.CreateBitmap(farmAtlas, b.Left, b.Top,
+                            b.Width(), b.Height());
+                    }
+                }
+            }
+
+            icons = new IconSet { FarmTypes = farmTypes, Seasons = seasons };
+            _icons = icons;
+            return icons;
+        }
+    }
+
     /// <summary>ไอคอน farm type ทางซ้ายของการ์ด; ชนิดที่ไม่มีใน atlas กันที่ว่างไว้ให้ข้อความตรงกัน</summary>
-    static ImageView CreateFarmTypeIcon(Context context, int farmType)
+    static ImageView CreateFarmTypeIcon(Context context, int farmType, IconSet icons)
     {
         var icon = new ImageView(context);
         icon.SetScaleType(ImageView.ScaleType.FitCenter);
         icon.LayoutParameters = new LinearLayout.LayoutParams(
             UI.Dp(context, 36), UI.Dp(context, 40));
 
-        var bitmap = GetFarmTypeBitmap(context, farmType);
+        Bitmap bitmap = null;
+        if (farmType >= 0 && icons is not null && farmType < icons.FarmTypes.Length)
+            bitmap = icons.FarmTypes[farmType];
         if (bitmap is null)
         {
             icon.Visibility = ViewStates.Invisible;
@@ -257,9 +350,11 @@ internal sealed class SaveManagerPage : LinearLayout
     }
 
     /// <summary>ไอคอนฤดูจาก seasons.png (4 ช่องเท่ากัน: Spring/Summer/Fall/Winter)</summary>
-    static ImageView CreateSeasonIcon(Context context, int season)
+    static ImageView CreateSeasonIcon(Context context, int season, IconSet icons)
     {
-        var bitmap = GetSeasonBitmap(context, season);
+        Bitmap bitmap = null;
+        if (season is >= 0 and <= 3 && icons is not null && season < icons.Seasons.Length)
+            bitmap = icons.Seasons[season];
         if (bitmap is null)
             return null;
 
@@ -271,61 +366,6 @@ internal sealed class SaveManagerPage : LinearLayout
         drawable.SetFilterBitmap(false);
         icon.SetImageDrawable(drawable);
         return icon;
-    }
-
-    static Bitmap GetSeasonBitmap(Context context, int season)
-    {
-        if (season is < 0 or > 3)
-            return null;
-
-        if (_seasonAtlas is null)
-        {
-            var options = new BitmapFactory.Options { InScaled = false };
-            _seasonAtlas = BitmapFactory.DecodeResource(
-                context.Resources, Resource.Drawable.seasons, options);
-        }
-
-        if (_seasonAtlas is null)
-            return null;
-
-        int cellWidth = _seasonAtlas.Width / 4;
-        if (cellWidth <= 0)
-            return null;
-
-        return Bitmap.CreateBitmap(_seasonAtlas, season * cellWidth, 0,
-            cellWidth, _seasonAtlas.Height);
-    }
-
-    static Bitmap _seasonAtlas;
-
-    static Bitmap GetFarmTypeBitmap(Context context, int farmType)
-    {
-        if (farmType < 0)
-            return null;
-
-        EnsureFarmTypeAtlas(context);
-        if (_farmTypeBounds is null || farmType >= _farmTypeBounds.Length)
-            return null;
-
-        var bounds = _farmTypeBounds[farmType];
-        return Bitmap.CreateBitmap(_farmTypeAtlas, bounds.Left, bounds.Top,
-            bounds.Width(), bounds.Height());
-    }
-
-    static Bitmap _farmTypeAtlas;
-    static Rect[] _farmTypeBounds;
-
-    static void EnsureFarmTypeAtlas(Context context)
-    {
-        if (_farmTypeBounds is not null)
-            return;
-
-        var options = new BitmapFactory.Options { InScaled = false };
-        _farmTypeAtlas = BitmapFactory.DecodeResource(
-            context.Resources, Resource.Drawable.farmtypes, options);
-        _farmTypeBounds = _farmTypeAtlas is null
-            ? Array.Empty<Rect>()
-            : FindAtlasBounds(_farmTypeAtlas);
     }
 
     /// <summary>atlas ไม่ได้เป็น grid เป๊ะ (icon หนึ่งกว้าง 19px) — หาขอบจากคอลัมน์โปร่งใสแทน</summary>

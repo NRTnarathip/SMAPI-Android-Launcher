@@ -23,76 +23,116 @@ internal static class SMAPIInstaller
     public const string LauncherGitRepoName = "SMAPI-Android-Launcher";
     public const string LauncherGithubRepoUrl = $"https://github.com/{GitOwner}/{SMAPIInstaller.LauncherGitRepoName}";
     public const string NexusModsUrl = "https://nexusmods.com/stardewvalley/mods/44436";
-    public static long GetBuildCode()
+    static readonly object MetadataSync = new();
+    static string _metadataStamp;
+    static long _cachedBuildCode;
+    static Version _cachedVersion = new Version(0, 0, 0, 0);
+    static string _cachedBuildType = "Release";
+
+    static string GetMetadataStamp()
     {
         try
         {
-            if (IsInstalled is false)
-            {
-                return 0;
-            }
+            string path = GetInstallFilePath;
+            if (File.Exists(path) is false)
+                return "";
+            var info = new FileInfo(path);
+            return $"{info.Length}:{info.LastWriteTimeUtc.Ticks}";
+        }
+        catch
+        {
+            return "";
+        }
+    }
 
+    /// <summary>อ่าน metadata จาก StardewModdingAPI.dll ครั้งเดียวต่อไฟล์ (BuildCode/Version/BuildType) — ต้องถือ MetadataSync</summary>
+    static void EnsureMetadataLocked()
+    {
+        string stamp = GetMetadataStamp();
+        if (stamp == _metadataStamp)
+            return;
+
+        _metadataStamp = stamp;
+        _cachedBuildCode = 0;
+        _cachedVersion = new Version(0, 0, 0, 0);
+        _cachedBuildType = "Release";
+        if (stamp.Length == 0)
+            return;
+
+        try
+        {
             using var stream = File.OpenRead(GetInstallFilePath);
             var assembly = Mono.Cecil.AssemblyDefinition.ReadAssembly(stream);
-            var SMAPIAndroidBuild = assembly.MainModule.Types.Single(t => t.FullName == "StardewModdingAPI.Android.AndroidBuildInfo");
-            string buildString = SMAPIAndroidBuild.Fields.Single(p => p.Name == "BuildCode").Constant as string;
-            return long.Parse(buildString);
+            var mainModule = assembly.MainModule;
+
+            var buildInfo = mainModule.Types.SingleOrDefault(
+                t => t.FullName == "StardewModdingAPI.Android.AndroidBuildInfo");
+            if (buildInfo is not null)
+            {
+                string buildString = buildInfo.Fields.SingleOrDefault(
+                    p => p.Name == "BuildCode")?.Constant as string;
+                if (long.TryParse(buildString, out var buildCode))
+                    _cachedBuildCode = buildCode;
+
+                // assemblies built before BuildType existed are unverified test builds
+                string buildType = buildInfo.Fields.SingleOrDefault(
+                    p => p.Name == "BuildType")?.Constant as string;
+                _cachedBuildType = buildType is "Release" ? "Release" : "Debug";
+            }
+
+            var constantsType = mainModule.Types.SingleOrDefault(
+                t => t.FullName == "StardewModdingAPI.EarlyConstants");
+            string version = constantsType?.Fields.SingleOrDefault(
+                p => p.Name == "RawApiVersionForAndroid")?.Constant as string;
+            if (Version.TryParse(version, out var parsedVersion))
+                _cachedVersion = parsedVersion;
         }
-        catch (Exception ex)
+        catch
         {
-            //ErrorDialogTool.Show(ex);
-            return 0;
+            // ไฟล์ SMAPI เสีย/อ่านไม่ได้: คงค่า default (0 / 0.0.0.0 / Release)
+        }
+    }
+
+    public static long GetBuildCode()
+    {
+        lock (MetadataSync)
+        {
+            EnsureMetadataLocked();
+            return _cachedBuildCode;
         }
     }
 
     public static Version GetCurrentVersion()
     {
-        try
+        lock (MetadataSync)
         {
-            if (IsInstalled is false)
-            {
-                return new Version(0, 0, 0, 0);
-            }
-
-            using var stream = File.OpenRead(GetInstallFilePath);
-            var assembly = Mono.Cecil.AssemblyDefinition.ReadAssembly(stream);
-            var constantsType = assembly.MainModule.Types.Single(t => t.FullName == "StardewModdingAPI.EarlyConstants");
-            var RawApiVersionForAndroidField = constantsType.Fields.Single(p => p.Name == "RawApiVersionForAndroid");
-            string version = RawApiVersionForAndroidField.Constant as string;
-            return new Version(version);
-        }
-        catch
-        {
-            return new Version(0, 0, 0, 0);
+            EnsureMetadataLocked();
+            return _cachedVersion;
         }
     }
 
     public static string GetBuildType()
     {
-        try
+        lock (MetadataSync)
         {
-            if (IsInstalled is false)
-            {
-                return "Release";
-            }
-
-            using var stream = File.OpenRead(GetInstallFilePath);
-            var assembly = Mono.Cecil.AssemblyDefinition.ReadAssembly(stream);
-            var SMAPIAndroidBuild = assembly.MainModule.Types.Single(t => t.FullName == "StardewModdingAPI.Android.AndroidBuildInfo");
-            // assemblies built before BuildType existed are unverified test builds
-            string buildType = SMAPIAndroidBuild.Fields.SingleOrDefault(p => p.Name == "BuildType")?.Constant as string;
-            return buildType is "Release" ? "Release" : "Debug";
-        }
-        catch
-        {
-            return "Release";
+            EnsureMetadataLocked();
+            return _cachedBuildType;
         }
     }
 
     public static string GetCurrentVersionDisplay()
     {
-        string version = GetCurrentVersion().ToString();
-        return GetBuildType() == "Debug" ? $"{version}-Debug" : version;
+        Version version;
+        string buildType;
+        lock (MetadataSync)
+        {
+            EnsureMetadataLocked();
+            version = _cachedVersion;
+            buildType = _cachedBuildType;
+        }
+
+        string versionText = version.ToString();
+        return buildType == "Debug" ? $"{versionText}-Debug" : versionText;
     }
 
     public async static Task<Version?> AsyncGetGitLatestVersion()
