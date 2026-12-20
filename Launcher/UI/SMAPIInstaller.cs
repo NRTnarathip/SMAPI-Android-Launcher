@@ -229,6 +229,18 @@ internal static class SMAPIInstaller
                 string[] directoryNames = entryDirName.Split(Path.DirectorySeparatorChar);
                 var rootDirName = directoryNames[0];
                 var newEntryFileName = entry.FullName.Remove(0, rootDirName.Length + 1);
+
+                // `.smapi/` belongs under files/ (not Stardew Assemblies/), and an existing
+                // settings file (user edits) is never overwritten on SMAPI update
+                if (newEntryFileName.StartsWith(".smapi/", StringComparison.Ordinal)
+                    || newEntryFileName.StartsWith(".smapi\\", StringComparison.Ordinal))
+                {
+                    string settingsFilePath = Path.Combine(FileTool.ExternalFilesDir, newEntryFileName);
+                    if (!File.Exists(settingsFilePath))
+                        ZipFileTool.Extract(entry, settingsFilePath);
+                    continue;
+                }
+
                 var destExtractFilePath = Path.Combine(stardewDir, newEntryFileName);
                 ZipFileTool.Extract(entry, destExtractFilePath);
             }
