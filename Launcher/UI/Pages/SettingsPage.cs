@@ -29,6 +29,7 @@ internal sealed class SettingsPage : LinearLayout
     readonly SwitchCompat _smapiAdb;
     readonly SwitchCompat _smapiSkipIntro;
     readonly SwitchCompat _smapiRewriteCacheEnabled;
+    readonly TextView _smapiStatus;
     bool _updatingSmapiToggles;
     int _smapiRefreshToken;
 
@@ -106,7 +107,7 @@ internal sealed class SettingsPage : LinearLayout
             new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
             { TopMargin = UI.Dp(context, 8) });
 
-        var smapiHeader = new TextView(context) { Text = "SMAPI" };
+        var smapiHeader = new TextView(context) { Text = "SMAPI Settings" };
         smapiHeader.SetTextSize(ComplexUnitType.Sp, 17);
         smapiHeader.SetTextColor(LauncherTheme.Parse(LauncherTheme.CardTitleHex));
         smapiHeader.SetTypeface(LauncherTheme.TitleTypeface, TypefaceStyle.Normal);
@@ -114,6 +115,17 @@ internal sealed class SettingsPage : LinearLayout
         body.AddView(smapiHeader, new LayoutParams(
             ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
         { TopMargin = UI.Dp(context, 16) });
+
+        var smapiNote = new TextView(context)
+        {
+            Text = "Developer settings. If you are not a developer, do not edit these options."
+        };
+        smapiNote.SetTextSize(ComplexUnitType.Sp, 12);
+        smapiNote.SetTextColor(LauncherTheme.Parse(LauncherTheme.TextSecondaryHex));
+        smapiNote.SetPadding(UI.Dp(context, 4), 0, 0, 0);
+        body.AddView(smapiNote, new LayoutParams(
+            ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
+        { TopMargin = UI.Dp(context, 4) });
 
         body.AddView(CreateToggleField(context, "ADB Integration", out _smapiAdb),
             new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
@@ -124,6 +136,15 @@ internal sealed class SettingsPage : LinearLayout
         body.AddView(CreateToggleField(context, "Rewrite Cache", out _smapiRewriteCacheEnabled),
             new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
             { TopMargin = UI.Dp(context, 8) });
+
+        _smapiStatus = new TextView(context);
+        _smapiStatus.SetTextSize(ComplexUnitType.Sp, 13);
+        _smapiStatus.SetTextColor(LauncherTheme.Parse(LauncherTheme.StatusErrorTextHex));
+        _smapiStatus.SetPadding(UI.Dp(context, 4), 0, 0, 0);
+        _smapiStatus.Visibility = ViewStates.Gone;
+        body.AddView(_smapiStatus, new LayoutParams(
+            ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
+        { TopMargin = UI.Dp(context, 8) });
 
         _smapiAdb.CheckedChange += (s, e) => SaveSmapiToggle(_smapiAdb, e.IsChecked,
             (settings, value) => settings["Adb"] = value);
@@ -193,18 +214,25 @@ internal sealed class SettingsPage : LinearLayout
             bool adb = false;
             bool skipIntro = false;
             bool rewriteCacheEnabled = true;
+            string error = null;
+            string path = SmapiSettingsPath;
             try
             {
-                var settings = JObject.Parse(File.ReadAllText(SmapiSettingsPath));
+                if (!File.Exists(path))
+                    throw new FileNotFoundException(path);
+                var settings = JObject.Parse(File.ReadAllText(path));
                 adb = settings.Value<bool?>("Adb") ?? false;
                 skipIntro = settings.Value<bool?>("SkipIntro") ?? false;
                 var rewriteCache = settings["RewriteCache"] as JObject;
                 rewriteCacheEnabled = rewriteCache?.Value<bool?>("Enabled") ?? true;
                 available = true;
             }
-            catch
+            catch (Exception ex)
             {
                 // missing or invalid settings.json: disable toggles until the zip install or SMAPI creates it
+                error = ex is FileNotFoundException
+                    ? "SMAPI settings unavailable: settings.json not found."
+                    : "SMAPI settings unavailable: settings.json could not be read.";
             }
 
             MainThread.BeginInvokeOnMainThread(() =>
@@ -230,6 +258,9 @@ internal sealed class SettingsPage : LinearLayout
                 _smapiAdb.Alpha = available ? 1f : 0.4f;
                 _smapiSkipIntro.Alpha = available ? 1f : 0.4f;
                 _smapiRewriteCacheEnabled.Alpha = available ? 1f : 0.4f;
+
+                _smapiStatus.Text = error ?? "";
+                _smapiStatus.Visibility = available ? ViewStates.Gone : ViewStates.Visible;
             });
         });
     }
