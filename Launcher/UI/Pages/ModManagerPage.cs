@@ -43,6 +43,7 @@ internal sealed class ModManagerPage : LinearLayout
     private readonly TextView _emptyHint;
     private readonly TextView _sortButton;
     private readonly TextView _installButton;
+    private readonly LinearLayout _noModsBanner;
     private readonly RecyclerView _list;
     private readonly RecyclerScrollBar _scrollBar;
     private readonly PagerBar _pager;
@@ -57,6 +58,7 @@ internal sealed class ModManagerPage : LinearLayout
     private int _refreshToken;
     private bool _loading;
     private bool _loadedOnce;
+    private bool _noModsEnabled;
     private string _pendingScrollToMod;
 
     /// <summary>เรียกบน UI thread หลังโหลดรายการ mod รอบล่าสุดเสร็จ (ให้หน้า Log อัปเดตชื่อ mod ที่ highlight)</summary>
@@ -150,6 +152,17 @@ internal sealed class ModManagerPage : LinearLayout
         _searchClear.Click += (s, e) => _searchInput.Text = "";
         searchBar.AddView(_searchClear, new LinearLayout.LayoutParams(
             UI.Dp(context, 38), UI.Dp(context, 38)));
+
+        // ---- แบนเนอร์เตือนเมื่อเปิด "Disable All Mods" ใน Settings ----
+        _noModsBanner = CreateNoModsBanner(context);
+        _noModsBanner.Visibility = ViewStates.Gone;
+        AddView(_noModsBanner, new LayoutParams(
+            ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
+        {
+            LeftMargin = UI.Dp(context, 16),
+            RightMargin = UI.Dp(context, 16),
+            TopMargin = UI.Dp(context, 10)
+        });
 
         // ---- Body: list + empty state ซ้อนกันใน FrameLayout ----
         var body = new FrameLayout(context);
@@ -355,6 +368,37 @@ internal sealed class ModManagerPage : LinearLayout
             context, LauncherTheme.HeaderPillHex, LauncherTheme.ChipRadiusDp);
         button.Click += SortButton_Click;
         return button;
+    }
+
+    static LinearLayout CreateNoModsBanner(Context context)
+    {
+        var banner = new LinearLayout(context) { Orientation = Orientation.Vertical };
+        banner.SetPadding(UI.Dp(context, 12), UI.Dp(context, 10),
+                          UI.Dp(context, 12), UI.Dp(context, 10));
+
+        var background = new GradientDrawable();
+        background.SetShape(ShapeType.Rectangle);
+        background.SetCornerRadius(UI.Dp(context, LauncherTheme.ChipRadiusDp));
+        background.SetColor(LauncherTheme.Parse(LauncherTheme.StatusErrorBackgroundHex));
+        background.SetStroke(UI.Dp(context, 1), LauncherTheme.Parse(LauncherTheme.WarningTextHex));
+        banner.Background = background;
+
+        var title = new TextView(context) { Text = "All mods are disabled" };
+        title.SetTextSize(ComplexUnitType.Sp, 14);
+        title.SetTextColor(LauncherTheme.Parse(LauncherTheme.WarningTextHex));
+        title.SetTypeface(LauncherTheme.TitleTypeface, TypefaceStyle.Normal);
+        banner.AddView(title);
+
+        var hint = new TextView(context)
+        {
+            Text = "The game will start without loading any mods. Re-enable them in Settings."
+        };
+        hint.SetTextSize(ComplexUnitType.Sp, 12);
+        hint.SetTextColor(LauncherTheme.Parse(LauncherTheme.TextSecondaryHex));
+        hint.SetPadding(0, UI.Dp(context, 4), 0, 0);
+        banner.AddView(hint);
+
+        return banner;
     }
 
     void SortButton_Click(object sender, EventArgs e)
@@ -575,6 +619,7 @@ internal sealed class ModManagerPage : LinearLayout
         {
             var sw = System.Diagnostics.Stopwatch.StartNew();
             var mods = new List<ModInfo>();
+            bool noMods = false;
             Exception error = null;
             Console.WriteLine("Start Refresh Mods..");
             try
@@ -582,6 +627,7 @@ internal sealed class ModManagerPage : LinearLayout
                 var manifestFiles = new List<string>();
                 ModTool.FindManifestFile(ModTool.ModsDir, manifestFiles);
                 var disabledMods = DisabledModsSnapshot.Load();
+                noMods = disabledMods.NoMods;
                 for (int i = 0; i < manifestFiles.Count; i++)
                     mods.Add(new ModInfo(manifestFiles[i], disabledMods));
             }
@@ -604,6 +650,10 @@ internal sealed class ModManagerPage : LinearLayout
 
                 _mods.Clear();
                 _mods.AddRange(mods);
+
+                _noModsEnabled = noMods;
+                _noModsBanner.Visibility = noMods ? ViewStates.Visible : ViewStates.Gone;
+                _adapter.TogglesEnabled = !noMods;
 
                 //refresh
                 ApplyList();
@@ -694,6 +744,9 @@ internal sealed class ModManagerPage : LinearLayout
 
     private void ToggleMod(ModInfo mod)
     {
+        if (_noModsEnabled)
+            return;
+
         mod.Enabled = !mod.Enabled;
         UpdateFilterChips();
 

@@ -24,9 +24,12 @@ internal class ModAdapter : RecyclerView.Adapter
 
     public override int ItemCount => _mods.Count;
 
+    /// <summary>NoMods เปิดอยู่ = สวิตช์เปิด/ปิด mod ในรายการถูกปิดใช้งาน</summary>
+    public bool TogglesEnabled { get; set; } = true;
+
     public override RecyclerView.ViewHolder OnCreateViewHolder(ViewGroup parent, int viewType) =>
         ModViewHolder.Create(_context, _onClicked, _onToggled);
 
     public override void OnBindViewHolder(RecyclerView.ViewHolder holder, int position) =>
-        ((ModViewHolder)holder).Bind(_mods[position]);
+        ((ModViewHolder)holder).Bind(_mods[position], TogglesEnabled);
 }

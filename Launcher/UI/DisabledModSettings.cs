@@ -153,28 +153,34 @@ internal static class DisabledModSettings
     }
 }
 
-/// <summary>ค่า DisabledMods ที่อ่านไว้ครั้งเดียวตอน scan mods</summary>
+/// <summary>ค่า DisabledMods / NoMods ที่อ่านไว้ครั้งเดียวตอน scan mods</summary>
 public sealed class DisabledModsSnapshot
 {
     readonly HashSet<string> _keys;
 
     public bool Supported { get; }
 
-    DisabledModsSnapshot(bool supported, HashSet<string> keys)
+    /// <summary>SMAPI ตั้ง NoMods ไว้ = ข้าม mod ทั้งหมดตอนรันเกม</summary>
+    public bool NoMods { get; }
+
+    DisabledModsSnapshot(bool supported, HashSet<string> keys, bool noMods)
     {
         Supported = supported;
         _keys = keys;
+        NoMods = noMods;
     }
 
     public static DisabledModsSnapshot Load()
     {
         var settings = DisabledModSettings.TryRead();
         bool supported = DisabledModSettings.SupportsDisabledMods(settings);
+        bool noMods = settings?.Value<bool?>("NoMods") ?? false;
         return new DisabledModsSnapshot(
             supported,
             supported
                 ? DisabledModSettings.ReadKeys(settings)
-                : new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+                : new HashSet<string>(StringComparer.OrdinalIgnoreCase),
+            noMods);
     }
 
     public bool Contains(IEnumerable<string> keys)

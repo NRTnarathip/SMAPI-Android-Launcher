@@ -26,6 +26,7 @@ namespace Launcher.UI.Pages;
 /// </summary>
 internal sealed class SettingsPage : LinearLayout
 {
+    readonly SwitchCompat _smapiNoMods;
     readonly SwitchCompat _smapiAdb;
     readonly SwitchCompat _smapiSkipIntro;
     readonly SwitchCompat _smapiRewriteCacheEnabled;
@@ -127,6 +128,9 @@ internal sealed class SettingsPage : LinearLayout
             ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
         { TopMargin = UI.Dp(context, 4) });
 
+        body.AddView(CreateToggleField(context, "Disable All Mods", out _smapiNoMods),
+            new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
+            { TopMargin = UI.Dp(context, 8) });
         body.AddView(CreateToggleField(context, "ADB Integration", out _smapiAdb),
             new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
             { TopMargin = UI.Dp(context, 8) });
@@ -146,6 +150,8 @@ internal sealed class SettingsPage : LinearLayout
             ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
         { TopMargin = UI.Dp(context, 8) });
 
+        _smapiNoMods.CheckedChange += (s, e) => SaveSmapiToggle(_smapiNoMods, e.IsChecked,
+            (settings, value) => settings["NoMods"] = value);
         _smapiAdb.CheckedChange += (s, e) => SaveSmapiToggle(_smapiAdb, e.IsChecked,
             (settings, value) => settings["Adb"] = value);
         _smapiSkipIntro.CheckedChange += (s, e) => SaveSmapiToggle(_smapiSkipIntro, e.IsChecked,
@@ -211,6 +217,7 @@ internal sealed class SettingsPage : LinearLayout
         Task.Run(() =>
         {
             bool available = false;
+            bool noMods = false;
             bool adb = false;
             bool skipIntro = false;
             bool rewriteCacheEnabled = true;
@@ -221,6 +228,7 @@ internal sealed class SettingsPage : LinearLayout
                 if (!File.Exists(path))
                     throw new FileNotFoundException(path);
                 var settings = JObject.Parse(File.ReadAllText(path));
+                noMods = settings.Value<bool?>("NoMods") ?? false;
                 adb = settings.Value<bool?>("Adb") ?? false;
                 skipIntro = settings.Value<bool?>("SkipIntro") ?? false;
                 var rewriteCache = settings["RewriteCache"] as JObject;
@@ -243,6 +251,7 @@ internal sealed class SettingsPage : LinearLayout
                 _updatingSmapiToggles = true;
                 try
                 {
+                    _smapiNoMods.Checked = available && noMods;
                     _smapiAdb.Checked = available && adb;
                     _smapiSkipIntro.Checked = available && skipIntro;
                     _smapiRewriteCacheEnabled.Checked = available && rewriteCacheEnabled;
@@ -252,9 +261,11 @@ internal sealed class SettingsPage : LinearLayout
                     _updatingSmapiToggles = false;
                 }
 
+                _smapiNoMods.Enabled = available;
                 _smapiAdb.Enabled = available;
                 _smapiSkipIntro.Enabled = available;
                 _smapiRewriteCacheEnabled.Enabled = available;
+                _smapiNoMods.Alpha = available ? 1f : 0.4f;
                 _smapiAdb.Alpha = available ? 1f : 0.4f;
                 _smapiSkipIntro.Alpha = available ? 1f : 0.4f;
                 _smapiRewriteCacheEnabled.Alpha = available ? 1f : 0.4f;

@@ -121,7 +121,7 @@ internal class ModViewHolder : RecyclerView.ViewHolder
                 LauncherTheme.Parse(normalHex).ToArgb(),
             });
 
-    public void Bind(ModInfo mod)
+    public void Bind(ModInfo mod, bool togglesEnabled = true)
     {
         _mod = mod;
         // รีเซ็ตสีการ์ดทุกครั้งที่ bind กันสี highlight ค้างจาก view ที่ถูก recycle
@@ -135,5 +135,7 @@ internal class ModViewHolder : RecyclerView.ViewHolder
         // จะ cross-fade แล้วเซ็ต itemView.Alpha กลับเป็น 1 ตอน NotifyItemChanged
         _content.Alpha = mod.Enabled ? 1f : DisabledAlpha;
         _toggle.Checked = mod.Enabled;
+        _toggle.Enabled = togglesEnabled;
+        _toggle.Alpha = togglesEnabled ? 1f : DisabledAlpha;
     }
 }
