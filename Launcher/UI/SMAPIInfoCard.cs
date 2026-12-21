@@ -35,7 +35,7 @@ public class SMAPIInfoCard : InfoCard
         _status = AddHeader("SMAPI");
 
         _newVersionBadge = AddHeaderBadge(_status);
-        _newVersionBadge.Text = L10nTool.T("New Version");
+        _newVersionBadge.Text = "New Version";
         _newVersionBadge.SetTextColor(LauncherTheme.Parse(LauncherTheme.TextOnPrimaryHex));
         if (_newVersionBadge.Background is GradientDrawable badgeBg)
             badgeBg.SetColor(LauncherTheme.Parse(LauncherTheme.UpdateButtonHex));
@@ -52,13 +52,13 @@ public class SMAPIInfoCard : InfoCard
         var actions = new ActionFlowRow(Context) { CenterChildren = true };
         actions.SetPadding(0, UI.Dp(Context, 8), 0, 0);
 
-        _uninstallButton = CreateActionButton(L10nTool.T("Uninstall"), OnClickUninstall, primary: false);
+        _uninstallButton = CreateActionButton("Uninstall", OnClickUninstall, primary: false);
         actions.AddView(_uninstallButton, ActionParams());
 
-        _installButton = CreateActionButton(L10nTool.T("Install"), OnClickInstall, primary: true);
+        _installButton = CreateActionButton("Install", OnClickInstall, primary: true);
         actions.AddView(_installButton, ActionParams());
 
-        _updateButton = CreateActionButton(L10nTool.T("Check Update"), OnClickCheckUpdate, primary: false);
+        _updateButton = CreateActionButton("Check Update", OnClickCheckUpdate, primary: false);
         actions.AddView(_updateButton, ActionParams());
 
         Content.AddView(actions, new LinearLayout.LayoutParams(
@@ -86,9 +86,9 @@ public class SMAPIInfoCard : InfoCard
         _gitLatestVersion.Text = "-";
         _buildCode.Text = "…";
         _buildDate.Text = "…";
-        SetStatus(_status, installed, L10nTool.T("Installed"), L10nTool.T("Missing"));
+        SetStatus(_status, installed, "Installed", "Missing");
 
-        _installButton.Text = installed ? L10nTool.T("Reinstall") : L10nTool.T("Install");
+        _installButton.Text = installed ? "Reinstall" : "Install";
         _uninstallButton.Enabled = installed;
         _uninstallButton.Alpha = installed ? 1f : 0.4f;
 
@@ -181,24 +181,24 @@ public class SMAPIInfoCard : InfoCard
         switch (state)
         {
             case UpdateState.Checking:
-                text = L10nTool.T("Checking…");
+                text = "Checking…";
                 backgroundHex = LauncherTheme.SurfaceVariantHex;
                 textHex = LauncherTheme.TextSecondaryHex;
                 enabled = false;
                 break;
             case UpdateState.CanUpdate:
-                text = L10nTool.T("Download");
+                text = "Download";
                 backgroundHex = LauncherTheme.UpdateButtonHex;
                 textHex = LauncherTheme.TextOnPrimaryHex;
                 break;
             case UpdateState.Latest:
-                text = L10nTool.T("Latest");
+                text = "Latest";
                 backgroundHex = LauncherTheme.SurfaceVariantHex;
                 textHex = LauncherTheme.TextSecondaryHex;
                 enabled = false;
                 break;
             default:
-                text = L10nTool.T("Check Update");
+                text = "Check Update";
                 backgroundHex = LauncherTheme.SurfaceVariantHex;
                 textHex = LauncherTheme.TextPrimaryHex;
                 break;

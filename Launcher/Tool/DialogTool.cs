@@ -11,8 +11,8 @@ internal class DialogTool
         string buttonCancelName = null,
         Action onClickYes = null, Action onClickCancel = null)
     {
-        buttonOKName ??= L10nTool.T("OK");
-        buttonCancelName ??= L10nTool.T("Cancel");
+        buttonOKName ??= "OK";
+        buttonCancelName ??= "Cancel";
         TaskTool.RunMainThread(() =>
         {
             // MaterialAlertDialogBuilder เพื่อให้ dialog ใช้สีพื้นตามธีม launcher

@@ -437,7 +437,7 @@ internal sealed class ModJsonEditorPage : LinearLayout
         new MaterialAlertDialogBuilder(_context)
             .SetTitle(title)
             .SetMessage(message)
-            .SetPositiveButton(L10nTool.T("OK"), (s, e) => { })
+            .SetPositiveButton("OK", (s, e) => { })
             .Show();
     }
 
@@ -447,7 +447,7 @@ internal sealed class ModJsonEditorPage : LinearLayout
             .SetTitle("Discard changes?")
             .SetMessage("This file has unsaved changes.")
             .SetPositiveButton("Discard", (s, e) => onDiscard())
-            .SetNegativeButton(L10nTool.T("Cancel"), (s, e) => { })
+            .SetNegativeButton("Cancel", (s, e) => { })
             .Show();
     }
 

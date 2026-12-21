@@ -52,7 +52,6 @@ public class LauncherActivity : AppCompatActivity
 
         Platform.Init(this, savedInstanceState);
         ActivityTool.Init(this);
-        L10nTool.Init();
 
         //assert
         AssertRequirement();
@@ -233,11 +232,11 @@ public class LauncherActivity : AppCompatActivity
         _nav = new LinearLayout(this) { Orientation = Orientation.Horizontal };
         _nav.SetBackgroundColor(LauncherTheme.Parse(LauncherTheme.NavBarBackgroundHex));
         _nav.SetPadding(0, UI.Dp(this, 4), 0, UI.Dp(this, 4));
-        AddNavItem(HomeId, Resource.Drawable.ic_nav_home, L10nTool.T("Home"));
-        AddNavItem(ModManagerId, Resource.Drawable.ic_nav_mods, L10nTool.T("Mods"));
-        AddNavItem(LogPageId, Resource.Drawable.ic_nav_log, L10nTool.T("Log"));
-        AddNavItem(SaveManagerId, Resource.Drawable.ic_nav_save, L10nTool.T("Saves"));
-        AddNavItem(SettingsPageId, Resource.Drawable.ic_nav_settings, L10nTool.T("Settings"));
+        AddNavItem(HomeId, Resource.Drawable.ic_nav_home, "Home");
+        AddNavItem(ModManagerId, Resource.Drawable.ic_nav_mods, "Mods");
+        AddNavItem(LogPageId, Resource.Drawable.ic_nav_log, "Log");
+        AddNavItem(SaveManagerId, Resource.Drawable.ic_nav_save, "Saves");
+        AddNavItem(SettingsPageId, Resource.Drawable.ic_nav_settings, "Settings");
 
         // เส้นคั่นบาง ๆ ระหว่าง content กับ bottom nav
         var navDivider = new View(this);
@@ -582,15 +581,15 @@ public class LauncherActivity : AppCompatActivity
             TaskTool.NewLine("Checking game version");
             if (GameApkTool.IsGameVersionSupport is false)
             {
-                TaskTool.Fail(L10nTool.T("Game version ") + GameApkTool.CurrentGameVersion
-                    + L10nTool.T(" is not supported. Please update Stardew Valley."));
+                TaskTool.Fail("Game version " + GameApkTool.CurrentGameVersion
+                    + " is not supported. Please update Stardew Valley.");
                 return;
             }
 
             TaskTool.NewLine("Checking SMAPI installation");
             if (SMAPIInstaller.IsInstalled is false)
             {
-                TaskTool.Fail(L10nTool.T("SMAPI is not installed. Install SMAPI from the SMAPI card first."));
+                TaskTool.Fail("SMAPI is not installed. Install SMAPI from the SMAPI card first.");
                 return;
             }
 

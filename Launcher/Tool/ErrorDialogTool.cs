@@ -31,7 +31,7 @@ internal static class ErrorDialogTool
         new MaterialAlertDialogBuilder(ActivityTool.CurrentActivity)
             .SetTitle(title)
             .SetMessage(exception.ToString())
-            .SetPositiveButton(L10nTool.T("OK"), (c, ev) => { })
+            .SetPositiveButton("OK", (c, ev) => { })
             .Show();
 
         Clipboard.SetTextAsync(exception.ToString());

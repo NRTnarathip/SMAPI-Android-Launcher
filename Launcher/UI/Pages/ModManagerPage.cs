@@ -76,7 +76,7 @@ internal sealed class ModManagerPage : LinearLayout
             ViewGroup.LayoutParams.MatchParent);
 
         // ===== Header (ใช้ PageHeader ร่วมกับ HomePage เพื่อให้ title ตรงกัน) =====
-        var pageHeader = new PageHeader(context, L10nTool.T("Mods"));
+        var pageHeader = new PageHeader(context, "Mods");
         _installButton = CreateInstallButton(context);
         _sortButton = CreateSortButton(context);
         pageHeader.Actions.AddView(_installButton);
@@ -126,7 +126,7 @@ internal sealed class ModManagerPage : LinearLayout
 
         _searchInput = new EditText(context)
         {
-            Hint = L10nTool.T("Search mods"),
+            Hint = "Search mods",
             Background = null,
             ImeOptions = Android.Views.InputMethods.ImeAction.Search,
             InputType = InputTypes.ClassText
@@ -189,7 +189,7 @@ internal sealed class ModManagerPage : LinearLayout
         emptyView.SetGravity(GravityFlags.Center);
         _emptyView = emptyView;
 
-        _emptyText = new TextView(context) { Text = L10nTool.T("No mods found.") };
+        _emptyText = new TextView(context) { Text = "No mods found." };
         _emptyText.SetTextSize(ComplexUnitType.Sp, 16);
         _emptyText.SetTextColor(LauncherTheme.Parse(LauncherTheme.TextPrimaryHex));
         _emptyText.SetTypeface(LauncherTheme.TitleTypeface, TypefaceStyle.Normal);
@@ -321,7 +321,7 @@ internal sealed class ModManagerPage : LinearLayout
     {
         var button = new TextView(context)
         {
-            Text = L10nTool.T("+ Add"),
+            Text = "+ Add",
             Gravity = GravityFlags.Center,
             Clickable = true,
             Focusable = true
@@ -501,7 +501,7 @@ internal sealed class ModManagerPage : LinearLayout
             FilterDisabled => "No disabled mods.",
             _ => string.Format("No mods match \"{0}\"", query),
         };
-        _emptyText.Text = hasMods ? noMatch : L10nTool.T("No mods found.");
+        _emptyText.Text = hasMods ? noMatch : "No mods found.";
         _emptyHint.Text = hasMods
             ? (query.Length > 0 ? "Try a different name." : "Change the filter.")
             : "Tap + to install your first mod.";
@@ -725,7 +725,7 @@ internal sealed class ModManagerPage : LinearLayout
             .AddItem(Resource.Drawable.ic_config, "Edit JSON Files", null,
                 () => (_context as LauncherActivity)?.ShowModJsonEditor(mod))
             .AddDivider()
-            .AddItem(Resource.Drawable.ic_delete, L10nTool.T("Delete"),
+            .AddItem(Resource.Drawable.ic_delete, "Delete",
                 LauncherTheme.StatusErrorTextHex, () => OnClickDeleteMod(mod))
             .OnDismiss(() => SetModHighlight(anchor, false))
             .Show(anchor);
@@ -768,9 +768,9 @@ internal sealed class ModManagerPage : LinearLayout
         {
             Text = filter switch
             {
-                FilterEnabled => L10nTool.T("Enable"),
-                FilterDisabled => L10nTool.T("Disable"),
-                _ => L10nTool.T("All"),
+                FilterEnabled => "Enable",
+                FilterDisabled => "Disable",
+                _ => "All",
             },
             Clickable = true,
             Focusable = true,
@@ -826,10 +826,10 @@ internal sealed class ModManagerPage : LinearLayout
                 enabled++;
         }
 
-        _filterChips[FilterAll].Text = string.Format(L10nTool.T("All ({0})"), _mods.Count);
-        _filterChips[FilterEnabled].Text = string.Format(L10nTool.T("Enable ({0})"), enabled);
+        _filterChips[FilterAll].Text = string.Format("All ({0})", _mods.Count);
+        _filterChips[FilterEnabled].Text = string.Format("Enable ({0})", enabled);
         _filterChips[FilterDisabled].Text = string.Format(
-            L10nTool.T("Disable ({0})"), _mods.Count - enabled);
+            "Disable ({0})", _mods.Count - enabled);
     }
 
     private void OpenModFolder(ModInfo mod)
@@ -849,14 +849,14 @@ internal sealed class ModManagerPage : LinearLayout
         new MaterialAlertDialogBuilder(_context)
             .SetTitle("Delete Mod!")
             .SetMessage(string.Format("Do you want delete \"{0}\"?", mod.NameUIText))
-            .SetPositiveButton(L10nTool.T("Delete"), (s, e) =>
+            .SetPositiveButton("Delete", (s, e) =>
             {
                 if (ModInstaller.TryDeleteMod(mod.ModFolderPath))
                 {
                     RefreshMods();
                 }
             })
-            .SetNegativeButton(L10nTool.T("Cancel"), (s, e) => { })
+            .SetNegativeButton("Cancel", (s, e) => { })
             .Show();
     }
 

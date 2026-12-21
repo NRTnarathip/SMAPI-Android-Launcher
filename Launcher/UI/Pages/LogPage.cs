@@ -68,7 +68,7 @@ internal sealed class LogPage : LinearLayout
         _filterMask = Preferences.Get(FilterPrefKey, DefaultFilterMask());
 
         // ===== Header =====
-        var header = new PageHeader(context, L10nTool.T("Log"));
+        var header = new PageHeader(context, "Log");
 
         var reloadButton = CreateHeaderButton(context, Resource.Drawable.ic_refresh,
             LauncherTheme.HeaderTextHex, "Reload log");

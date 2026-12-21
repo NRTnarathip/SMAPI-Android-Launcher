@@ -420,7 +420,7 @@ internal sealed class JsonTreeEditor : LinearLayout
                 menu.AddDivider();
             }
 
-            menu.AddItem(Resource.Drawable.ic_delete, L10nTool.T("Delete"),
+            menu.AddItem(Resource.Drawable.ic_delete, "Delete",
                     LauncherTheme.StatusErrorTextHex, delete)
                 .OnDismiss(() => anchor.Background = previousBackground)
                 .Show(anchor);
@@ -467,7 +467,7 @@ internal sealed class JsonTreeEditor : LinearLayout
 
                 RenameProperty(owner, key, newKey);
             })
-            .SetNegativeButton(L10nTool.T("Cancel"), (s, e) => { })
+            .SetNegativeButton("Cancel", (s, e) => { })
             .Show();
     }
 
@@ -582,7 +582,7 @@ internal sealed class JsonTreeEditor : LinearLayout
                 obj[key] = CreateDefaultValue(kind);
                 OnStructureChanged();
             })
-            .SetNegativeButton(L10nTool.T("Cancel"), (s, e) => { })
+            .SetNegativeButton("Cancel", (s, e) => { })
             .Show();
     }
 

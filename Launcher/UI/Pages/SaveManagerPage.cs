@@ -32,7 +32,7 @@ internal sealed class SaveManagerPage : LinearLayout
             ViewGroup.LayoutParams.MatchParent,
             ViewGroup.LayoutParams.MatchParent);
 
-        var header = new PageHeader(context, L10nTool.T("Saves"));
+        var header = new PageHeader(context, "Saves");
         header.Actions.AddView(CreateImportButton(context));
         AddView(header, new LayoutParams(
             ViewGroup.LayoutParams.MatchParent,
@@ -240,7 +240,7 @@ internal sealed class SaveManagerPage : LinearLayout
 
         var export = new TextView(context)
         {
-            Text = L10nTool.T("Export"),
+            Text = "Export",
             Gravity = GravityFlags.Center,
             Clickable = true,
             Focusable = true

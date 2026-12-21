@@ -26,7 +26,7 @@ public class HomePage : LinearLayout
             ViewGroup.LayoutParams.MatchParent,
             ViewGroup.LayoutParams.MatchParent);
 
-        string headerTitle = L10nTool.T("Home");
+        string headerTitle = "Home";
         if (ApkTool.IsDebugMode) headerTitle += " (Debug Mode)";
         AddView(new PageHeader(context, headerTitle), new LayoutParams(
             ViewGroup.LayoutParams.MatchParent,
@@ -69,11 +69,11 @@ public class HomePage : LinearLayout
         switch (GetPlayGameState())
         {
             case PlayGameState.GameNotInstalled:
-                return L10nTool.T("Download Game From Store");
+                return "Download Game From Store";
             case PlayGameState.GameInstalledButNotSupport:
-                return L10nTool.T("Please Update Game");
+                return "Please Update Game";
             case PlayGameState.GameInstalled:
-                return L10nTool.T("Play Game");
+                return "Play Game";
             default:
                 throw new ArgumentOutOfRangeException();
         }
