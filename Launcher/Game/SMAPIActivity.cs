@@ -5,6 +5,7 @@ using Android.OS;
 using Android.Text;
 using Android.Util;
 using Android.Views;
+using AndroidX.Core.View;
 using HarmonyLib;
 using Java.Util;
 using Microsoft.Xna.Framework;
@@ -43,6 +44,7 @@ public class SMAPIActivity : AndroidGameActivity
         // เกมรัน update/render บน dedicated thread; main thread ว่างสำหรับ lifecycle/input/overlay
         // และไม่โดน ANR ตอนโหลด mod/asset นาน ๆ
         RenderOnUIThread = false;
+        ConfigureWindow();
         base.OnCreate(bundle);
         Console.WriteLine("SMAPIActivity.OnCreate() RenderOnUIThread=" + RenderOnUIThread);
 
@@ -102,14 +104,24 @@ public class SMAPIActivity : AndroidGameActivity
     void Stardew_OnCreate()
     {
         Log.It("MainActivity.OnCreate");
-        RequestWindowFeature(WindowFeatures.NoTitle);
-        if (Build.VERSION.SdkInt >= BuildVersionCodes.P)
-        {
-            Window.Attributes.LayoutInDisplayCutoutMode = LayoutInDisplayCutoutMode.ShortEdges;
-        }
-        Window.SetFlags(WindowManagerFlags.Fullscreen, WindowManagerFlags.Fullscreen);
-        Window.SetFlags(WindowManagerFlags.KeepScreenOn, WindowManagerFlags.KeepScreenOn);
         CheckAppPermissions();
+    }
+
+    // window flags must be applied before super.OnCreate(), like the official MainActivity
+    void ConfigureWindow()
+    {
+        RequestWindowFeature(WindowFeatures.NoTitle);
+        if (Build.VERSION.SdkInt >= BuildVersionCodes.R)
+        {
+            Window!.Attributes!.LayoutInDisplayCutoutMode = LayoutInDisplayCutoutMode.Always;
+        }
+        else if (Build.VERSION.SdkInt >= BuildVersionCodes.P)
+        {
+            Window!.Attributes!.LayoutInDisplayCutoutMode = LayoutInDisplayCutoutMode.ShortEdges;
+        }
+        Window!.SetFlags(WindowManagerFlags.Fullscreen, WindowManagerFlags.Fullscreen);
+        Window!.SetFlags(WindowManagerFlags.KeepScreenOn, WindowManagerFlags.KeepScreenOn);
+        WindowCompat.SetDecorFitsSystemWindows(Window, false);
     }
 
     //Start Instance Game
@@ -132,8 +144,12 @@ public class SMAPIActivity : AndroidGameActivity
     {
         Log.It("MainActivity.OnResume");
         base.OnResume();
-        if (_game1 != null)
-            _game1.OnAppResume();
+        var game = _game1;
+        if (game != null)
+        {
+            // game state belongs to MonoGame's dedicated update thread
+            InvokeOnGameThread(() => game.OnAppResume());
+        }
 
         RequestedOrientation = ScreenOrientation.SensorLandscape;
         SetImmersive();
@@ -141,11 +157,13 @@ public class SMAPIActivity : AndroidGameActivity
     protected override void OnPause()
     {
         Log.It("MainActivity.OnPause");
+        // base.OnPause() raises MonoGame's Paused event, which synchronously stops the game
+        // thread; run the state callback + backup after that so they don't race the update loop.
+        base.OnPause();
         if (_game1 != null)
             _game1.OnAppPause();
 
         Game1.emergencyBackup();
-        base.OnPause();
     }
     public override void OnWindowFocusChanged(bool hasFocus)
     {
@@ -159,10 +177,13 @@ public class SMAPIActivity : AndroidGameActivity
 
     void SetImmersive()
     {
-        if (Build.VERSION.SdkInt >= BuildVersionCodes.Kitkat)
-        {
-            Window.DecorView.SystemUiVisibility = (StatusBarVisibility)5894;
-        }
+        if (Window?.DecorView is null)
+            return;
+
+        WindowCompat.SetDecorFitsSystemWindows(Window, false);
+        var controller = WindowCompat.GetInsetsController(Window, Window.DecorView);
+        controller.SystemBarsBehavior = WindowInsetsControllerCompat.BehaviorShowTransientBarsBySwipe;
+        controller.Hide(WindowInsetsCompat.Type.SystemBars());
     }
     public bool CheckStorageMigration()
     {
@@ -180,17 +201,22 @@ public class SMAPIActivity : AndroidGameActivity
                 Log.It("SMAPIActivity.PromptForPermissionsIfNecessary has permissions, calling callback");
                 callback();
             }
+            return;
         }
-        else
-        {
-            Log.It("SMAPIActivity.PromptForPermissionsIfNecessary doesn't have permissions, prompt for them");
-            _callback = callback;
-            PromptForPermissionsWithReasonFirst();
-        }
+
+        Log.It("SMAPIActivity.PromptForPermissionsIfNecessary doesn't have permissions, prompt for them");
+        _callback = callback;
+        RunOnUi(PromptForPermissionsWithReasonFirst);
     }
 
     public void ShowDiskFullDialogue()
     {
+        if (!IsOnUiThread())
+        {
+            RunOnUiThread(ShowDiskFullDialogue);
+            return;
+        }
+
         Log.It("SMAPIActivity.ShowDiskFullDialogue");
         string message = "Disk full. You need to free up some space to continue.";
         if (LocalizedContentManager.CurrentLanguageCode == LocalizedContentManager.LanguageCode.de)
@@ -326,8 +352,9 @@ public class SMAPIActivity : AndroidGameActivity
             if (_callback != null)
             {
                 Log.It("SMAPIActivity.OnRequestPermissionsResult permissions granted, calling callback");
-                _callback();
+                Action callback = _callback;
                 _callback = null;
+                InvokeOnGameThread(callback);
                 return;
             }
             Log.It("SMAPIActivity.OnRequestPermissionsResult " + num + "/" + permissions.Length + " granted, check for licence...");
@@ -430,6 +457,12 @@ public class SMAPIActivity : AndroidGameActivity
 
     private void PromptForPermissionsWithReasonFirst()
     {
+        if (!IsOnUiThread())
+        {
+            RunOnUiThread(PromptForPermissionsWithReasonFirst);
+            return;
+        }
+
         Log.It("MainActivity.PromptForPermissionsWithReasonFirst...");
         if (!HasPermissions)
         {
@@ -476,6 +509,12 @@ public class SMAPIActivity : AndroidGameActivity
     }
     public void PromptForPermissions()
     {
+        if (!IsOnUiThread())
+        {
+            RunOnUiThread(PromptForPermissions);
+            return;
+        }
+
         Log.It("MainActivity.PromptForPermissions requesting permissions...deniedPermissionsArray:" + deniedPermissionsArray.Length);
         string[] array = deniedPermissionsArray;
         if (array.Length != 0)
@@ -552,21 +591,40 @@ public class SMAPIActivity : AndroidGameActivity
     public void SetPaddingForMenus()
     {
         Log.It("MainActivity.SetPaddingForMenus build:" + GetBuild());
-        if (Build.VERSION.SdkInt >= BuildVersionCodes.P && Window != null && Window.DecorView != null && Window.DecorView.RootWindowInsets != null && Window.DecorView.RootWindowInsets.DisplayCutout != null)
+        var decor = Window?.DecorView;
+        if (decor is null)
+            return;
+
+        ViewCompat.SetOnApplyWindowInsetsListener(decor, new CutoutInsetListener(this));
+        var current = ViewCompat.GetRootWindowInsets(decor);
+        if (current is not null)
+            ApplyCutoutInsets(current, allowFallback: true);
+        else
+            ApplyPaddingFallback();
+        ViewCompat.RequestApplyInsets(decor);
+    }
+
+    void ApplyCutoutInsets(WindowInsetsCompat insets, bool allowFallback)
+    {
+        if (Build.VERSION.SdkInt >= BuildVersionCodes.P)
         {
-            DisplayCutout displayCutout = Window.DecorView.RootWindowInsets.DisplayCutout;
-            Log.It("MainActivity.SetPaddingForMenus DisplayCutout:" + displayCutout);
-            if (displayCutout.SafeInsetLeft > 0 || displayCutout.SafeInsetRight > 0)
+            var cutout = insets.GetInsets(WindowInsetsCompat.Type.DisplayCutout());
+            if (cutout.Left > 0 || cutout.Right > 0)
             {
-                int num = Math.Max(displayCutout.SafeInsetLeft, displayCutout.SafeInsetRight);
+                int num = Math.Max(cutout.Left, cutout.Right);
                 Game1.xEdge = Math.Min(90, num);
                 Game1.toolbarPaddingX = num;
                 Log.It("MainActivity.SetPaddingForMenus CUT OUT toolbarPaddingX:" + Game1.toolbarPaddingX + ", xEdge:" + Game1.xEdge);
                 return;
             }
         }
-        string manufacturer = Build.Manufacturer;
-        string model = Build.Model;
+
+        if (allowFallback)
+            ApplyPaddingFallback();
+    }
+
+    void ApplyPaddingFallback()
+    {
         DisplayMetrics displayMetrics = new DisplayMetrics();
         WindowManager.DefaultDisplay.GetRealMetrics(displayMetrics);
         if (displayMetrics.HeightPixels >= 1920 || displayMetrics.WidthPixels >= 1920)
@@ -574,6 +632,76 @@ public class SMAPIActivity : AndroidGameActivity
             Game1.xEdge = 20;
             Game1.toolbarPaddingX = 20;
         }
+    }
+
+    sealed class CutoutInsetListener : Java.Lang.Object, IOnApplyWindowInsetsListener
+    {
+        readonly SMAPIActivity _activity;
+
+        public CutoutInsetListener(SMAPIActivity activity)
+        {
+            _activity = activity;
+        }
+
+        public WindowInsetsCompat OnApplyWindowInsets(View v, WindowInsetsCompat insets)
+        {
+            _activity.ApplyCutoutInsets(insets, allowFallback: false);
+            return insets;
+        }
+    }
+
+    static bool IsOnUiThread()
+    {
+        var looper = Looper.MyLooper();
+        return looper != null && looper == Looper.MainLooper;
+    }
+
+    void RunOnUi(Action action)
+    {
+        if (IsOnUiThread())
+            action();
+        else
+            RunOnUiThread(action);
+    }
+
+    static void InvokeOnGameThread(Action callback)
+    {
+        // SMAPI binds MainThreadDispatcher to MonoGame's dedicated game thread (RenderOnUIThread=false)
+        var method = FindSmapiType("StardewModdingAPI.Android.Threading.MainThreadDispatcher")
+            ?.GetMethod("RunOnMainThread", BindingFlags.Public | BindingFlags.Static, null, new[] { typeof(Action), typeof(string) }, null);
+        if (method is null)
+        {
+            Console.WriteLine("InvokeOnGameThread: MainThreadDispatcher not found; invoking inline");
+            callback();
+            return;
+        }
+
+        System.Threading.Tasks.Task.Run(() =>
+        {
+            try
+            {
+                method.Invoke(null, new object[] { callback, null });
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("InvokeOnGameThread failed: " + ex);
+            }
+        });
+    }
+
+    static Type FindSmapiType(string fullName)
+    {
+        var type = Type.GetType(fullName + ", StardewModdingAPI", false);
+        if (type is not null)
+            return type;
+
+        foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
+        {
+            type = assembly.GetType(fullName, false);
+            if (type is not null)
+                return type;
+        }
+        return null;
     }
     public static void SetupDisplaySettings()
     {
