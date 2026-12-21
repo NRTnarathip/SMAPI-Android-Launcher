@@ -191,13 +191,13 @@ internal sealed class SettingsPage : LinearLayout
         {
             bool available = false;
             bool adb = false;
-            bool skipIntro = true;
+            bool skipIntro = false;
             bool rewriteCacheEnabled = true;
             try
             {
                 var settings = JObject.Parse(File.ReadAllText(SmapiSettingsPath));
                 adb = settings.Value<bool?>("Adb") ?? false;
-                skipIntro = settings.Value<bool?>("SkipIntro") ?? true;
+                skipIntro = settings.Value<bool?>("SkipIntro") ?? false;
                 var rewriteCache = settings["RewriteCache"] as JObject;
                 rewriteCacheEnabled = rewriteCache?.Value<bool?>("Enabled") ?? true;
                 available = true;
