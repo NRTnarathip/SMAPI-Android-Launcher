@@ -33,6 +33,11 @@ public class SMAPIActivity : AndroidGameActivity
 {
     public static SMAPIActivity Instance { get; private set; }
 
+    // Host contract members used by rewritten StardewValley.dll
+    // (StardewGameRewriter retargets MainActivity references here)
+    public bool IsDoingStorageMigration;
+    private Action _callback;
+
     protected override void OnCreate(Bundle bundle)
     {
         // เกมรัน update/render บน dedicated thread; main thread ว่างสำหรับ lifecycle/input/overlay
@@ -90,12 +95,7 @@ public class SMAPIActivity : AndroidGameActivity
     }
     void IntegrateStardewMainActivity()
     {
-        Console.WriteLine("try get instance field");
-        var instance_Field = typeof(MainActivity).GetField("instance", BindingFlags.Static | BindingFlags.Public);
-        Console.WriteLine("try set field");
-        instance_Field.SetValue(null, this);
-        Console.WriteLine("done setup MainActivity.instance with: " + instance_Field.GetValue(null));
-        MainActivityPatcher.Apply();
+        Console.WriteLine("MainActivity.instance is unused; rewritten game IL calls SMAPIActivity.Instance");
     }
 
     //override method
@@ -168,6 +168,171 @@ public class SMAPIActivity : AndroidGameActivity
     {
         Console.WriteLine("Bypass Farm Migration");
         return false;
+    }
+
+    public void PromptForPermissionsIfNecessary(Action callback = null)
+    {
+        Log.It("SMAPIActivity.PromptForPermissionsIfNecessary...");
+        if (HasPermissions)
+        {
+            if (callback != null)
+            {
+                Log.It("SMAPIActivity.PromptForPermissionsIfNecessary has permissions, calling callback");
+                callback();
+            }
+        }
+        else
+        {
+            Log.It("SMAPIActivity.PromptForPermissionsIfNecessary doesn't have permissions, prompt for them");
+            _callback = callback;
+            PromptForPermissionsWithReasonFirst();
+        }
+    }
+
+    public void ShowDiskFullDialogue()
+    {
+        Log.It("SMAPIActivity.ShowDiskFullDialogue");
+        string message = "Disk full. You need to free up some space to continue.";
+        if (LocalizedContentManager.CurrentLanguageCode == LocalizedContentManager.LanguageCode.de)
+        {
+            message = "Festplatte voll. Sie müssen etwas Platz schaffen, um fortzufahren.";
+        }
+        else if (LocalizedContentManager.CurrentLanguageCode == LocalizedContentManager.LanguageCode.es)
+        {
+            message = "Disco lleno. Necesitas liberar algo de espacio para continuar.";
+        }
+        else if (LocalizedContentManager.CurrentLanguageCode == LocalizedContentManager.LanguageCode.fr)
+        {
+            message = "Disque plein. Vous devez libérer de l'espace pour continuer.";
+        }
+        else if (LocalizedContentManager.CurrentLanguageCode == LocalizedContentManager.LanguageCode.hu)
+        {
+            message = "Megtelt a lemez. Szüksége van egy kis hely felszabadítására a folytatáshoz.";
+        }
+        else if (LocalizedContentManager.CurrentLanguageCode == LocalizedContentManager.LanguageCode.it)
+        {
+            message = "Disco pieno. È necessario liberare spazio per continuare.";
+        }
+        else if (LocalizedContentManager.CurrentLanguageCode == LocalizedContentManager.LanguageCode.ja)
+        {
+            message = "ディスクがいっぱいです。続行するにはスペースをいくらか解放する必要があります。";
+        }
+        else if (LocalizedContentManager.CurrentLanguageCode == LocalizedContentManager.LanguageCode.ko)
+        {
+            message = "디스크 꽉 참. 계속하려면 여유 공간을 확보해야합니다.";
+        }
+        else if (LocalizedContentManager.CurrentLanguageCode == LocalizedContentManager.LanguageCode.pt)
+        {
+            message = "Disco cheio. Você precisa liberar algum espaço para continuar.";
+        }
+        else if (LocalizedContentManager.CurrentLanguageCode == LocalizedContentManager.LanguageCode.ru)
+        {
+            message = "Диск полон. Вам нужно освободить место, чтобы продолжить.";
+        }
+        else if (LocalizedContentManager.CurrentLanguageCode == LocalizedContentManager.LanguageCode.tr)
+        {
+            message = "Disk dolu. Devam etmek için biraz alan boşaltmanız gerekiyor.";
+        }
+        else if (LocalizedContentManager.CurrentLanguageCode == LocalizedContentManager.LanguageCode.zh)
+        {
+            message = "存储空间已满，请释放一些存储空间再继续。";
+        }
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.SetMessage(message);
+        builder.SetCancelable(false);
+        builder.SetPositiveButton("OK", delegate
+        {
+        });
+        Dialog dialog = builder.Create();
+        if (!IsFinishing)
+        {
+            dialog.Show();
+        }
+    }
+
+    private void OpenAppSettingsOnPhone()
+    {
+        Intent intent = new Intent();
+        intent.SetAction("android.settings.APPLICATION_DETAILS_SETTINGS");
+        var data = Android.Net.Uri.FromParts("package", PackageName, null);
+        intent.SetData(data);
+        StartActivity(intent);
+    }
+
+    public override void OnRequestPermissionsResult(int requestCode, string[] permissions, Permission[] grantResults)
+    {
+        Log.It("SMAPIActivity.OnRequestPermissionsResult requestCode:" + requestCode + " len:" + permissions.Length);
+        if (permissions.Length == 0)
+        {
+            Log.It("SMAPIActivity.OnRequestPermissionsResult no permissions returned, RETURNING");
+            return;
+        }
+        string languageCode = Locale.Default.Language.Substring(0, 2);
+        int num = 0;
+        if (requestCode == 0)
+        {
+            for (int i = 0; i < grantResults.Length; i++)
+            {
+                Log.It("SMAPIActivity.OnRequestPermissionsResult permission:" + permissions[i] + ", granted:" + grantResults[i]);
+                if (grantResults[i] == Permission.Granted)
+                {
+                    num++;
+                }
+                else
+                {
+                    if (grantResults[i] != Permission.Denied)
+                    {
+                        continue;
+                    }
+                    Log.It("SMAPIActivity.OnRequestPermissionsResult PERMISSION " + permissions[i] + " DENIED!");
+                    try
+                    {
+                        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+                        builder.SetCancelable(false);
+                        if (ShouldShowRequestPermissionRationale(permissions[i]))
+                        {
+                            builder.SetMessage(PermissionMessageA(languageCode));
+                            builder.SetPositiveButton(GetOKString(languageCode), delegate
+                            {
+                                Log.It("SMAPIActivity.OnRequestPermissionsResult PromptForPermissions D");
+                                PromptForPermissions();
+                            });
+                        }
+                        else
+                        {
+                            builder.SetMessage(PermissionMessageB(languageCode));
+                            builder.SetPositiveButton(GetOKString(languageCode), delegate
+                            {
+                                OpenAppSettingsOnPhone();
+                            });
+                        }
+                        Dialog dialog = builder.Create();
+                        if (!IsFinishing)
+                        {
+                            dialog.Show();
+                        }
+                        return;
+                    }
+                    catch (Java.Lang.IllegalArgumentException)
+                    {
+                        Finish();
+                        return;
+                    }
+                }
+            }
+        }
+        if (num == permissions.Length)
+        {
+            if (_callback != null)
+            {
+                Log.It("SMAPIActivity.OnRequestPermissionsResult permissions granted, calling callback");
+                _callback();
+                _callback = null;
+                return;
+            }
+            Log.It("SMAPIActivity.OnRequestPermissionsResult " + num + "/" + permissions.Length + " granted, check for licence...");
+            OnCreatePartTwo();
+        }
     }
 
     public void LogPermissions()

@@ -126,7 +126,8 @@ Not UI freezes, but they delay game launch, hammer I/O and battery, or spike mem
 `Launcher/Game/GameAssetManager.cs:60-88`), extracts every assembly with
 `AssemblyStoreExplorer(..., keepStoreInMemory: true)`
 (`Launcher/Game/GameAssemblyManager.cs:21-54`), clears the lib folder, and rewrites
-`StardewValley.dll` with Mono.Cecil (`Launcher/Game/Rewriter/StardewGameRewriter.cs`).
+`StardewValley.dll` with Mono.Cecil (`Launcher/Game/Rewriter/StardewGameRewriter.cs`;
+instruction substitution for `MainActivity` → `SMAPIActivity`, validation, atomic `.new` write).
 `IsNeedToCloneGame()` compares `ApkTool.LauncherBuildCode` (`GameCloner.cs:38-60`),
 which is `ApplicationVersion` — the Unix timestamp set on every build in
 `Launcher/Launcher.csproj`. So every reinstall copies the whole content tree again.
@@ -144,7 +145,7 @@ recompute changed mods, or compute lazily when sorting by size.
 
 ### 13. SMAPI/game startup work runs on the main thread — game loop moved off the UI thread (2026-12-20)
 `Launcher/Game/SMAPIActivity.cs:59-100,327-347` — `Harmony.PatchAll`,
-`Assembly.LoadFrom(StardewValley.dll)`, `MainActivityPatcher.Apply`,
+`Assembly.LoadFrom(StardewValley.dll)`,
 `NativeLibManager.Loads`, `Assembly.LoadFrom(StardewModdingAPI.dll)` and the reflected
 `Program.Main` call all run in `SMAPIActivity.OnCreate`. The game loop also runs on the
 Android UI thread, so a single load frame longer than 5 s (e.g. mod/asset init) makes

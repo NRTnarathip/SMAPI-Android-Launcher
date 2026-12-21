@@ -554,7 +554,7 @@ public class LauncherActivity : AppCompatActivity
         // cache hit: ไฟล์เกมพร้อมและไม่ต้อง clone → เริ่มเกมทันทีโดยไม่โชว์ busy dialog
         if (TaskTool.IsBusy is false
             && GameApkTool.IsGameVersionSupport
-            && SMAPIInstaller.IsInstalled
+            && SMAPIInstaller.IsSupportedVersion
             && GameCloner.IsCloneRequired() is false)
         {
             try
@@ -591,6 +591,14 @@ public class LauncherActivity : AppCompatActivity
             if (SMAPIInstaller.IsInstalled is false)
             {
                 TaskTool.Fail(L10nTool.T("SMAPI is not installed. Install SMAPI from the SMAPI card first."));
+                return;
+            }
+
+            if (SMAPIInstaller.IsSupportedVersion is false)
+            {
+                TaskTool.Fail("SMAPI " + SMAPIInstaller.MinimumRequiredVersion
+                    + " or newer is required (installed: " + SMAPIInstaller.GetCurrentVersionDisplay()
+                    + "). Update SMAPI from the SMAPI card first.");
                 return;
             }
 

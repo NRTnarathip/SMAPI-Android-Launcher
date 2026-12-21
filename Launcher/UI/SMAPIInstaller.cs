@@ -257,4 +257,8 @@ internal static class SMAPIInstaller
     public const string StardewModdingAPIFileName = "StardewModdingAPI.dll";
     public static string GetInstallFilePath => Path.Combine(GameAssemblyManager.AssembliesDirPath, StardewModdingAPIFileName);
     public static bool IsInstalled => File.Exists(GetInstallFilePath);
+
+    /// <summary>Minimum SMAPI version that supports the launcher's activity bridge (GameActivity.Current fallback).</summary>
+    public static Version MinimumRequiredVersion { get; } = new(4, 5, 2, 2);
+    public static bool IsSupportedVersion => IsInstalled && GetCurrentVersion() >= MinimumRequiredVersion;
 }

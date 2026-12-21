@@ -109,17 +109,7 @@ internal static class GameCloner
         if (isNeedCloenGame)
         {
             TaskTool.NewLine("Patching StardewValley.dll");
-            using (var stardewAssemblyStream = File.Open(GameAssemblyManager.StardewValleyFilePath,
-                FileMode.Open, FileAccess.ReadWrite))
-            {
-                var stardewAssemblyDef = StardewGameRewriter.ReadAssembly(stardewAssemblyStream);
-                StardewGameRewriter.Rewrite(stardewAssemblyDef);
-                StardewAudioRewriter.Rewrite(stardewAssemblyDef);
-
-                TaskTool.NewLine("Saving patched assembly");
-                stardewAssemblyDef.Write();
-            }
-
+            PatchStardewValleyAssembly();
             //Don't load StardewValley assembly here
             //you should load at SMAPIActivity
             //Assembly.LoadFrom(stardewDllFilePath);
@@ -131,6 +121,40 @@ internal static class GameCloner
             clonerState.MarkCloenGameDone();
             clonerState.SaveToFile();
             TaskTool.NewLine("Game files ready");
+        }
+    }
+
+    static void PatchStardewValleyAssembly()
+    {
+        var originalPath = GameAssemblyManager.StardewValleyFilePath;
+        var newPath = originalPath + ".new";
+        try
+        {
+            if (File.Exists(newPath))
+                File.Delete(newPath);
+            using (var stardewAssemblyStream = File.OpenRead(originalPath))
+            {
+                var stardewAssemblyDef = StardewGameRewriter.ReadAssembly(stardewAssemblyStream);
+                StardewGameRewriter.Rewrite(stardewAssemblyDef);
+                StardewAudioRewriter.Rewrite(stardewAssemblyDef);
+
+                TaskTool.NewLine("Saving patched assembly");
+                stardewAssemblyDef.Write(newPath);
+            }
+            using (var verifyStream = File.OpenRead(newPath))
+            {
+                var verifyAssemblyDef = StardewGameRewriter.ReadAssembly(verifyStream);
+                StardewGameRewriter.Validate(verifyAssemblyDef);
+            }
+            File.Move(newPath, originalPath, overwrite: true);
+            TaskTool.NewLine("Patched assembly verified");
+        }
+        finally
+        {
+            if (File.Exists(newPath))
+            {
+                try { File.Delete(newPath); } catch { }
+            }
         }
     }
 }
