@@ -1,5 +1,7 @@
 using Octokit;
 using Launcher.Tool;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using StardewValley.Network;
 using System;
 using System.Collections.Generic;
@@ -231,11 +233,16 @@ internal static class SMAPIInstaller
                 var newEntryFileName = entry.FullName.Remove(0, rootDirName.Length + 1);
 
                 // `.smapi/` belongs under files/ (not Stardew Assemblies/), and an existing
-                // settings file (user edits) is never overwritten on SMAPI update
+                // settings file (user edits) is merged with the new template on SMAPI update
                 if (newEntryFileName.StartsWith(".smapi/", StringComparison.Ordinal)
                     || newEntryFileName.StartsWith(".smapi\\", StringComparison.Ordinal))
                 {
                     string settingsFilePath = Path.Combine(FileTool.ExternalFilesDir, newEntryFileName);
+                    if (IsSmapiSettingsPath(newEntryFileName))
+                    {
+                        InstallSmapiSettings(entry, settingsFilePath);
+                        continue;
+                    }
                     if (!File.Exists(settingsFilePath))
                         ZipFileTool.Extract(entry, settingsFilePath);
                     continue;
@@ -247,6 +254,101 @@ internal static class SMAPIInstaller
         }
 
     }
+
+    static bool IsSmapiSettingsPath(string relativePath) =>
+        string.Equals(
+            relativePath.Replace('\\', '/'),
+            ".smapi/settings.json",
+            StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// อัปเดต settings.json: root-level merge — key ตรงกันและ type ตรงกันเก็บค่าเดิม
+    /// ส่วน key ใหม่ได้ default จาก zip, key เก่าที่ไม่มีใน zip ถูกลบออก
+    /// </summary>
+    static void InstallSmapiSettings(ZipArchiveEntry entry, string settingsFilePath)
+    {
+        if (!File.Exists(settingsFilePath))
+        {
+            ZipFileTool.Extract(entry, settingsFilePath);
+            return;
+        }
+
+        string existingText;
+        try
+        {
+            existingText = File.ReadAllText(settingsFilePath);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("Failed to read SMAPI settings.json, keeping existing: " + ex);
+            return;
+        }
+
+        string templateText;
+        using (var reader = new StreamReader(entry.Open(), Encoding.UTF8))
+            templateText = reader.ReadToEnd();
+
+        var template = JObject.Parse(templateText);
+        JObject existing = null;
+        try
+        {
+            existing = JObject.Parse(existingText);
+        }
+        catch (JsonException)
+        {
+            // broken settings file: back it up and replace with the new template
+        }
+
+        if (existing is null)
+        {
+            BackupSmapiSettings(settingsFilePath, existingText);
+            WriteSmapiSettings(settingsFilePath, template);
+            return;
+        }
+
+        var merged = MergeSmapiSettings(existing, template);
+        if (JToken.DeepEquals(existing, merged))
+            return;
+
+        BackupSmapiSettings(settingsFilePath, existingText);
+        WriteSmapiSettings(settingsFilePath, merged);
+    }
+
+    static JObject MergeSmapiSettings(JObject existing, JObject template)
+    {
+        var merged = (JObject)template.DeepClone();
+        foreach (var existingProperty in existing.Properties())
+        {
+            var templateProperty = merged.Property(existingProperty.Name);
+            if (templateProperty is null)
+                continue;
+            if (templateProperty.Value.Type != existingProperty.Value.Type)
+                continue;
+
+            templateProperty.Value = existingProperty.Value.DeepClone();
+        }
+        return merged;
+    }
+
+    static void BackupSmapiSettings(string settingsFilePath, string existingText)
+    {
+        try
+        {
+            File.WriteAllText(settingsFilePath + ".bak", existingText);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("Failed to back up SMAPI settings.json: " + ex);
+        }
+    }
+
+    static void WriteSmapiSettings(string settingsFilePath, JObject settings)
+    {
+        string tempPath = settingsFilePath + ".tmp";
+        File.WriteAllText(tempPath, settings.ToString(Formatting.Indented));
+        File.Move(tempPath, settingsFilePath, overwrite: true);
+    }
+
     public static void UninstallSMAPI()
     {
         if (IsInstalled is false)
