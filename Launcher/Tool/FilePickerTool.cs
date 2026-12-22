@@ -31,7 +31,8 @@ internal static class FilePickerTool
     static readonly Xamarin.Essentials.FilePickerFileType FileTypeZip = new(
         new Dictionary<Xamarin.Essentials.DevicePlatform, IEnumerable<string>>
         {
-            { Xamarin.Essentials.DevicePlatform.Android, new[] { "application/zip" } },
+            // */* — ชื่อ/นามสกุลไฟล์จาก SAF อาจเพี้ยน ให้ TryValidateSMAPIZip ตรวจจริงแทน
+            { Xamarin.Essentials.DevicePlatform.Android, new[] { "*/*" } },
         });
 
     /// <summary>เลือกไฟล์เดียว (ใช้ Essentials: ไฟล์เดียวไม่ต้องส่ง ALLOW_MULTIPLE)</summary>

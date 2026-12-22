@@ -13,7 +13,6 @@ using System.Net.Http;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using Xamarin.Essentials;
 
 namespace Launcher.UI;
 
@@ -27,7 +26,9 @@ internal static class SMAPIInstaller
     public const string NexusModsUrl = "https://nexusmods.com/stardewvalley/mods/44436";
     static readonly object MetadataSync = new();
     static string _metadataStamp;
-    static long _cachedBuildCode;
+    static string _cachedCommitHash = "";
+    static bool _cachedIsDirty;
+    static long _cachedBuildTimestamp;
     static Version _cachedVersion = new Version(0, 0, 0, 0);
     static string _cachedBuildType = "Release";
 
@@ -47,7 +48,7 @@ internal static class SMAPIInstaller
         }
     }
 
-    /// <summary>อ่าน metadata จาก StardewModdingAPI.dll ครั้งเดียวต่อไฟล์ (BuildCode/Version/BuildType) — ต้องถือ MetadataSync</summary>
+    /// <summary>อ่าน metadata จาก StardewModdingAPI.dll ครั้งเดียวต่อไฟล์ (CommitHash/IsDirty/BuildTimestamp/Version/BuildType) — ต้องถือ MetadataSync</summary>
     static void EnsureMetadataLocked()
     {
         string stamp = GetMetadataStamp();
@@ -55,7 +56,9 @@ internal static class SMAPIInstaller
             return;
 
         _metadataStamp = stamp;
-        _cachedBuildCode = 0;
+        _cachedCommitHash = "";
+        _cachedIsDirty = false;
+        _cachedBuildTimestamp = 0;
         _cachedVersion = new Version(0, 0, 0, 0);
         _cachedBuildType = "Release";
         if (stamp.Length == 0)
@@ -71,10 +74,28 @@ internal static class SMAPIInstaller
                 t => t.FullName == "StardewModdingAPI.Android.AndroidBuildInfo");
             if (buildInfo is not null)
             {
-                string buildString = buildInfo.Fields.SingleOrDefault(
-                    p => p.Name == "BuildCode")?.Constant as string;
-                if (long.TryParse(buildString, out var buildCode))
-                    _cachedBuildCode = buildCode;
+                string commitHash = buildInfo.Fields.SingleOrDefault(
+                    p => p.Name == "CommitHash")?.Constant as string;
+                if (commitHash is not null)
+                {
+                    _cachedCommitHash = commitHash;
+                    _cachedIsDirty = buildInfo.Fields.SingleOrDefault(
+                        p => p.Name == "IsDirty")?.Constant is bool isDirty && isDirty;
+                }
+                else
+                {
+                    // assemblies built before git commit info recorded the Unix build time in BuildCode
+                    string legacyBuildCode = buildInfo.Fields.SingleOrDefault(
+                        p => p.Name == "BuildCode")?.Constant as string;
+                    _cachedCommitHash = legacyBuildCode ?? "";
+                    if (long.TryParse(legacyBuildCode, out var legacyTimestamp))
+                        _cachedBuildTimestamp = legacyTimestamp;
+                }
+
+                var buildTimestampField = buildInfo.Fields.SingleOrDefault(
+                    p => p.Name == "BuildTimestamp");
+                if (buildTimestampField?.Constant is long buildTimestamp)
+                    _cachedBuildTimestamp = buildTimestamp;
 
                 // assemblies built before BuildType existed are unverified test builds
                 string buildType = buildInfo.Fields.SingleOrDefault(
@@ -91,16 +112,47 @@ internal static class SMAPIInstaller
         }
         catch
         {
-            // ไฟล์ SMAPI เสีย/อ่านไม่ได้: คงค่า default (0 / 0.0.0.0 / Release)
+            // ไฟล์ SMAPI เสีย/อ่านไม่ได้: คงค่า default ("" / false / 0 / 0.0.0.0 / Release)
         }
     }
 
-    public static long GetBuildCode()
+    /// <summary>The git short SHA of the installed SMAPI build (or the legacy numeric build code for old assemblies).</summary>
+    public static string GetCommitHash()
     {
         lock (MetadataSync)
         {
             EnsureMetadataLocked();
-            return _cachedBuildCode;
+            return _cachedCommitHash;
+        }
+    }
+
+    /// <summary>Whether the installed SMAPI build was made from a working tree with uncommitted changes.</summary>
+    public static bool IsDirty()
+    {
+        lock (MetadataSync)
+        {
+            EnsureMetadataLocked();
+            return _cachedIsDirty;
+        }
+    }
+
+    /// <summary>The installed SMAPI build's commit hash, with a <c>-dirty</c> suffix when the working tree wasn't clean.</summary>
+    public static string GetCommitLabel()
+    {
+        lock (MetadataSync)
+        {
+            EnsureMetadataLocked();
+            return _cachedIsDirty ? $"{_cachedCommitHash}-dirty" : _cachedCommitHash;
+        }
+    }
+
+    /// <summary>The Unix build time of the installed SMAPI build.</summary>
+    public static long GetBuildTimestamp()
+    {
+        lock (MetadataSync)
+        {
+            EnsureMetadataLocked();
+            return _cachedBuildTimestamp;
         }
     }
 
@@ -159,29 +211,93 @@ internal static class SMAPIInstaller
         return match.Success && Version.TryParse(match.Value, out var version) ? version : null;
     }
 
-    static bool IsSMAPIZipFromPickFile(FileResult pick)
+    static bool TryValidateSMAPIZip(string zipPath, out string error)
     {
-        var fileName = pick.FileName;
-
-        if (fileName.EndsWith(".zip") is false)
-            return false;
-
-        if (fileName.Contains("SMAPI") && fileName.Contains("Android"))
+        error = null;
+        try
         {
-            //check file size should less than PC
-            //on PC SMAPI-4.1.10-installer-for-developers.zip
-            //file size 40mb
+            using var zip = ZipFile.OpenRead(zipPath);
 
-            //on Android SMAPI-4.1.10.2-(1735397682).zip
-            //file size 1.5mb
-            var fileInfo = new FileInfo(pick.FullPath);
+            // ตรวจจากเนื้อ zip ไม่ใช้ชื่อไฟล์ (ชื่อจาก SAF อาจถูกเปลี่ยน/เพี้ยน)
+            // Android zip: <root>/StardewModdingAPI.dll + <root>/smapi-internal/...
+            // PC zip: internal/... ไม่มี smapi-internal และไม่มี dll ที่ root
+            string rootDir = null;
+            ZipArchiveEntry smapiDllEntry = null;
+            bool hasSmapiInternal = false;
 
-            //less than 30mb
-            return FileTool.ConvertBytesToMB(fileInfo.Length) <= 10;
+            foreach (var entry in zip.Entries)
+            {
+                if (FileTool.IsEntryDirectory(entry))
+                    continue;
+
+                string fullName = entry.FullName.Replace('\\', '/');
+                int slashIndex = fullName.IndexOf('/');
+                if (slashIndex <= 0)
+                {
+                    error = "The zip does not contain a SMAPI folder. Select an original SMAPI Android zip.";
+                    return false;
+                }
+
+                string entryRoot = fullName.Substring(0, slashIndex);
+                if (rootDir is null)
+                    rootDir = entryRoot;
+                else if (string.Equals(rootDir, entryRoot, StringComparison.Ordinal) is false)
+                {
+                    error = "The zip contains files outside the SMAPI folder. Select an original SMAPI Android zip.";
+                    return false;
+                }
+
+                string relative = fullName.Substring(slashIndex + 1);
+                if (string.Equals(relative, StardewModdingAPIFileName, StringComparison.OrdinalIgnoreCase))
+                    smapiDllEntry = entry;
+                else if (relative.StartsWith("smapi-internal/", StringComparison.OrdinalIgnoreCase))
+                    hasSmapiInternal = true;
+            }
+
+            if (smapiDllEntry is null || hasSmapiInternal is false)
+            {
+                error = "This zip is not an Android SMAPI build (missing StardewModdingAPI.dll or smapi-internal/).";
+                return false;
+            }
+
+            using var dllStream = new MemoryStream();
+            using (var entryStream = smapiDllEntry.Open())
+                entryStream.CopyTo(dllStream);
+            dllStream.Position = 0;
+
+            using var assembly = Mono.Cecil.AssemblyDefinition.ReadAssembly(dllStream);
+            var mainModule = assembly.MainModule;
+            if (mainModule.Types.SingleOrDefault(
+                    t => t.FullName == "StardewModdingAPI.Android.AndroidBuildInfo") is null)
+            {
+                error = "This zip contains a non-Android StardewModdingAPI.dll.";
+                return false;
+            }
+
+            var constantsType = mainModule.Types.SingleOrDefault(
+                t => t.FullName == "StardewModdingAPI.EarlyConstants");
+            string versionText = constantsType?.Fields.SingleOrDefault(
+                p => p.Name == "RawApiVersionForAndroid")?.Constant as string;
+            if (Version.TryParse(versionText, out var version) is false)
+            {
+                error = "Could not read the SMAPI version from the zip.";
+                return false;
+            }
+
+            if (version < MinimumRequiredVersion)
+            {
+                error = $"SMAPI {version} is too old. This launcher requires SMAPI {MinimumRequiredVersion} or newer.";
+                return false;
+            }
+
+            return true;
         }
-
-
-        return false;
+        catch (Exception ex)
+        {
+            Console.WriteLine("SMAPI zip validation failed: " + ex);
+            error = "The selected file is not a valid SMAPI Android zip.";
+            return false;
+        }
     }
 
     public static Action OnInstalledSMAPI;
@@ -190,14 +306,13 @@ internal static class SMAPIInstaller
         try
         {
 
-            var pick = await FilePickerTool.PickZipFile(title: "Please Pick File SMAPI-Android-4.x.x.xxxx.zip Android");
+            var pick = await FilePickerTool.PickZipFile(title: "Please select the SMAPI Android zip file");
             if (pick == null)
                 return;
 
-            //assert SMAPI it's android
-            if (IsSMAPIZipFromPickFile(pick) is false)
+            if (TryValidateSMAPIZip(pick.FullPath, out string error) is false)
             {
-                DialogTool.Show("SMAPI Installer Error", "Please select file SMAPI-Android-4.x.x.xxxx.zip for Android");
+                DialogTool.Show("SMAPI Installer Error", error);
                 return;
             }
 
@@ -361,6 +476,6 @@ internal static class SMAPIInstaller
     public static bool IsInstalled => File.Exists(GetInstallFilePath);
 
     /// <summary>Minimum SMAPI version that supports the launcher's activity bridge (GameActivity.Current fallback).</summary>
-    public static Version MinimumRequiredVersion { get; } = new(4, 5, 2, 2);
+    public static Version MinimumRequiredVersion { get; } = new(4, 5, 2, 3);
     public static bool IsSupportedVersion => IsInstalled && GetCurrentVersion() >= MinimumRequiredVersion;
 }

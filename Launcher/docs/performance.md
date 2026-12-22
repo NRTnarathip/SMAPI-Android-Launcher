@@ -34,8 +34,8 @@ constructors parsed/read disk directly:
   and running a regex) and decoded the icon atlases + `FindAtlasBounds` (`Bitmap.GetPixel`
   per pixel) on the UI thread.
 - `HomePage` ctor created `SMAPIInfoCard`, whose `Refresh()` ran Mono.Cecil
-  `AssemblyDefinition.ReadAssembly` on `StardewModdingAPI.dll` three times
-  (`SMAPIInstaller.GetBuildCode` / `GetCurrentVersion` / `GetBuildType`).
+  `AssemblyDefinition.ReadAssembly` on `StardewModdingAPI.dll` on every metadata getter
+  (`SMAPIInstaller.GetCommitHash` / `IsDirty` / `GetBuildTimestamp` / `GetCurrentVersion` / `GetBuildType`).
 - `SettingsPage` ctor parsed `.smapi/settings.json` on the UI thread.
 
 Fixed:
@@ -50,7 +50,7 @@ Fixed:
   background `Task`, then renders cards on the main thread (token-guarded).
 - `SettingsPage` reads `.smapi/settings.json` on a background `Task`, applies toggle state
   on the main thread with a token; a user toggle invalidates a stale refresh.
-- `SMAPIInstaller` caches `BuildCode` / version / build type in one Cecil pass keyed by the
+- `SMAPIInstaller` caches `CommitHash` / `IsDirty` / `BuildTimestamp` / version / build type in one Cecil pass keyed by the
   DLL length + last-write time (invalidates on install/uninstall), and `SMAPIInfoCard`
   loads that metadata on a background `Task` before updating the card and update check.
 - `LogPage` no longer reloads in its constructor (the tab's `ShowPage` still calls
@@ -86,8 +86,8 @@ built `SpannableString` per line; bind no longer scans mod names or parses colou
 ### 5. SMAPI zip install runs on the UI thread
 `Launcher/UI/SMAPIInstaller.cs:145-170` — `OnClickInstallSMAPIZip` is `async void`;
 after the picker await, `InstallSMAPIFromZipFile` extracts the zip and writes files on
-the UI thread, then `OnInstalledSMAPI` → `SMAPIInfoCard.Refresh` does the three Cecil
-reads on the UI thread again. Move the install into `TaskTool.Run`.
+the UI thread, then `OnInstalledSMAPI` → `SMAPIInfoCard.Refresh` re-reads the SMAPI
+metadata (one cached Cecil pass) on the UI thread again. Move the install into `TaskTool.Run`.
 
 ### 6. JSON editor file I/O on the UI thread
 `Launcher/UI/Pages/ModJsonEditorPage.cs:255-274` (`File.ReadAllText` + `JToken.Parse`),

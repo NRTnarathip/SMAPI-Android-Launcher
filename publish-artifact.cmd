@@ -9,9 +9,10 @@ rem  so the variant is visible from the file name alone.
 rem
 rem  Usage: publish-artifact.cmd <dev|release>
 rem  Run after the matching "tools.cmd build". <buildCode> is the APK
-rem  versionCode (build timestamp, same idea as the SMAPI zip build code),
-rem  read back from the built APK with aapt. Every build gets a new build
-rem  code, so the output folder keeps one file per build; nothing is deleted.
+rem  versionCode (Unix build timestamp for the launcher APK, not the
+rem  SMAPI zip's git commit label), read back from the built APK with aapt.
+rem  Every build gets a new build code, so the output folder keeps one file
+rem  per build; nothing is deleted.
 rem ============================================================
 
 set "ROOT=%~dp0"

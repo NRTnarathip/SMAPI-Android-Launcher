@@ -20,7 +20,7 @@ public class SMAPIInfoCard : InfoCard
 
     readonly TextView _currentVersion;
     readonly TextView _gitLatestVersion;
-    readonly TextView _buildCode;
+    readonly TextView _commitLabel;
     readonly TextView _buildDate;
     readonly TextView _status;
     readonly TextView _newVersionBadge;
@@ -45,7 +45,7 @@ public class SMAPIInfoCard : InfoCard
 
         _currentVersion = AddRow("Installed Version");
         _gitLatestVersion = AddRow("Download Latest Version");
-        _buildCode = AddRow("Build Code");
+        _commitLabel = AddRow("Commit Label");
         _buildDate = AddRow("Build Date");
 
         // ปุ่มอาจยาวขึ้นตามภาษา (เช่น ญี่ปุ่น): ใช้ ActionFlowRow ให้ตัดบรรทัดเองแทน LinearLayout
@@ -84,7 +84,7 @@ public class SMAPIInfoCard : InfoCard
 
         _currentVersion.Text = "…";
         _gitLatestVersion.Text = "-";
-        _buildCode.Text = "…";
+        _commitLabel.Text = "…";
         _buildDate.Text = "…";
         SetStatus(_status, installed, "Installed", "Missing");
 
@@ -100,7 +100,8 @@ public class SMAPIInfoCard : InfoCard
         Task.Run(() =>
         {
             string display = SMAPIInstaller.GetCurrentVersionDisplay();
-            long buildCode = SMAPIInstaller.GetBuildCode();
+            string commitLabel = SMAPIInstaller.GetCommitLabel();
+            long buildTimestamp = SMAPIInstaller.GetBuildTimestamp();
 
             MainThread.BeginInvokeOnMainThread(() =>
             {
@@ -108,8 +109,8 @@ public class SMAPIInfoCard : InfoCard
                     return;
 
                 _currentVersion.Text = display;
-                _buildCode.Text = buildCode.ToString();
-                _buildDate.Text = FormatBuildDate(buildCode);
+                _commitLabel.Text = string.IsNullOrEmpty(commitLabel) ? "-" : commitLabel;
+                _buildDate.Text = FormatBuildDate(buildTimestamp);
                 SetUpdateState(UpdateState.Idle);
                 UpdateCheckVisibility();
                 if (Connectivity.NetworkAccess == NetworkAccess.Internet)
@@ -240,9 +241,11 @@ public class SMAPIInfoCard : InfoCard
         SMAPIInstaller.OnClickInstallSMAPIZip(sender, e);
     }
 
-    static string FormatBuildDate(long buildCode)
+    static string FormatBuildDate(long buildTimestamp)
     {
-        var localTime = DateTimeOffset.FromUnixTimeSeconds(buildCode).ToLocalTime();
+        if (buildTimestamp <= 0)
+            return "-";
+        var localTime = DateTimeOffset.FromUnixTimeSeconds(buildTimestamp).ToLocalTime();
         return $"{localTime:HH:mm:ss dd/MM/yyyy} (d/m/y)";
     }
 }

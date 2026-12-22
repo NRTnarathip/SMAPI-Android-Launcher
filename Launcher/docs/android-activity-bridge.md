@@ -137,7 +137,7 @@ Trade-off / release coupling: the launcher and SMAPI must be released together. 
 SMAPI installed against a new launcher sees `MainActivity.instance == null`; the game then
 fails to start (`SCore.cs:334` uses `GameActivity.Current` for `SetContentView`) as well as
 failing on Exit Game/activity-dependent paths. The launcher enforces this with
-`SMAPIInstaller.MinimumRequiredVersion = 4.5.2.2` (SMAPI bumped `AndroidPatchNumber` to `2`)
+`SMAPIInstaller.MinimumRequiredVersion = 4.5.2.3` (SMAPI bumped `AndroidPatchNumber` to `3`)
 on both the cached fast path and the task launch path, failing before the game activity is
 started with the installed version in the message.
 

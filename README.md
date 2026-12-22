@@ -44,7 +44,7 @@ no reinstalling the game.
 | 📜 | **Log viewer** | Severity filters, paged view and **one-click upload to [smapi.io/log](https://smapi.io/log)**. |
 | ⬇️ | **SMAPI updates** | Check, download and reinstall the latest SMAPI without uninstalling anything. |
 | 🔄 | **Launcher updates** | Built-in checker tells you when a newer launcher release is available. |
-| 📊 | **Status panel** | Launcher, game and SMAPI versions, build codes and install state at a glance. |
+| 📊 | **Status panel** | Launcher, game and SMAPI versions, commit label, build date and install state at a glance. |
 | 🎨 | **Themes** | Dark and festive Christmas palettes. |
 
 ## Requirements
