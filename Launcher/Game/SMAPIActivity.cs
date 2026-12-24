@@ -38,6 +38,7 @@ public class SMAPIActivity : AndroidGameActivity
     // (StardewGameRewriter retargets MainActivity references here)
     public bool IsDoingStorageMigration;
     private Action _callback;
+    private bool _initialToolbarPaddingApplied;
 
     protected override void OnCreate(Bundle bundle)
     {
@@ -611,6 +612,13 @@ public class SMAPIActivity : AndroidGameActivity
             var cutout = insets.GetInsets(WindowInsetsCompat.Type.DisplayCutout());
             if (cutout.Left > 0 || cutout.Right > 0)
             {
+                // Startup default only: once the game loads options, its toolbar padding
+                // setting owns toolbarPaddingX/xEdge. Insets are redelivered on resume
+                // (home/recent apps), which must not override the player's setting.
+                if (_initialToolbarPaddingApplied)
+                    return;
+                _initialToolbarPaddingApplied = true;
+
                 int num = Math.Max(cutout.Left, cutout.Right);
                 Game1.xEdge = Math.Min(90, num);
                 Game1.toolbarPaddingX = num;
