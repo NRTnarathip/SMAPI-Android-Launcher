@@ -38,7 +38,6 @@ public class GameInfoCard : InfoCard
 
         AddDivider();
 
-        //AddRow("Launcher Version", AppInfo.VersionString);
         AddRow("Launcher Version", GetLauncherVersionLabel());
         _latestVersion = AddRow("Launcher Latest Version");
         AddRow("Launcher Commit", GetLauncherCommitLabel());
