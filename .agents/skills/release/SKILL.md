@@ -32,15 +32,15 @@ One pass from "last tag" to "master + tag pushed". The formats live in the two e
 
 4. **Bump.** `bump-version.cmd <version>`. Confirm `ApplicationDisplayVersion` in `Launcher/Launcher.csproj` matches.
 
-5. **Build.** `build-release.cmd`. Must finish with `0 Error(s)`. Record the APK path it prints. Stop here if the build fails: never tag or push a broken release.
-
-6. **Discord.** Read `.agents/skills/discord-announcement/SKILL.md` and follow it, sourced from the notes just written. Print it in one fenced `markdown` block.
-
-7. **Commit.** Only the version file; the notes are gitignored.
+5. **Commit.** Only the version file; the notes are gitignored. Do this before the build: the build embeds `git rev-parse HEAD` and the dirty flag into `LauncherBuildInfo`, so an uncommitted bump would ship a `-dirty` label with the previous commit hash.
    ```sh
    git add Launcher/Launcher.csproj
    git commit -m "chore(release): bump version to <version>"
    ```
+
+6. **Build.** `build-release.cmd`. Must finish with `0 Error(s)`. Record the APK path it prints. Stop here if the build fails: never tag or push a broken release.
+
+7. **Discord.** Read `.agents/skills/discord-announcement/SKILL.md` and follow it, sourced from the notes just written. Print it in one fenced `markdown` block.
 
 8. **Tag.** Lightweight, on the bump commit, matching the existing tags:
    ```sh
