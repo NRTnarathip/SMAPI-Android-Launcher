@@ -15,7 +15,7 @@
 		<Version></Version>
 
 		<!-- Versions -->
-		<ApplicationDisplayVersion>2.3.2</ApplicationDisplayVersion>
+		<ApplicationDisplayVersion>2.3.3</ApplicationDisplayVersion>
 		<ApplicationVersion>$([System.DateTimeOffset]::Now.ToUnixTimeSeconds())</ApplicationVersion>
 		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 
@@ -69,6 +69,57 @@
 		<DebugType>portable</DebugType>
 		<Optimize>True</Optimize>
 	</PropertyGroup>
+
+	<!-- Build git metadata (same scheme as SMAPI's GeneratedAndroidBuildInfo) so SMAPI can log
+	     "Launcher v<version> - <commitLabel> - <buildTimestamp>". BuildTimestamp is the APK versionCode. -->
+	<Target Name="ResolveLauncherCommitInfo" BeforeTargets="GenerateLauncherBuildInfo">
+		<Exec Command="git rev-parse --short=7 HEAD"
+		      WorkingDirectory="$(MSBuildProjectDirectory)"
+		      ConsoleToMSBuild="true"
+		      StandardOutputImportance="Low"
+		      IgnoreExitCode="true">
+			<Output TaskParameter="ExitCode" PropertyName="_LauncherGitRevParseExitCode" />
+			<Output TaskParameter="ConsoleOutput" ItemName="_LauncherGitRevParseLines" />
+		</Exec>
+		<Exec Command="git status --porcelain --untracked-files=normal"
+		      WorkingDirectory="$(MSBuildProjectDirectory)"
+		      ConsoleToMSBuild="true"
+		      StandardOutputImportance="Low"
+		      IgnoreExitCode="true">
+			<Output TaskParameter="ExitCode" PropertyName="_LauncherGitStatusExitCode" />
+			<Output TaskParameter="ConsoleOutput" ItemName="_LauncherGitStatusLines" />
+		</Exec>
+		<PropertyGroup>
+			<_LauncherGitSha>@(_LauncherGitRevParseLines)</_LauncherGitSha>
+			<_LauncherGitSha>$(_LauncherGitSha.Trim())</_LauncherGitSha>
+			<_LauncherGitDirty>@(_LauncherGitStatusLines)</_LauncherGitDirty>
+			<_LauncherGitDirty>$(_LauncherGitDirty.Trim())</_LauncherGitDirty>
+		</PropertyGroup>
+		<PropertyGroup Condition="'$(_LauncherGitRevParseExitCode)' == '0' and '$(_LauncherGitSha)' != ''">
+			<LauncherGitCommitHash>$(_LauncherGitSha)</LauncherGitCommitHash>
+			<LauncherGitIsDirty>false</LauncherGitIsDirty>
+		</PropertyGroup>
+		<PropertyGroup Condition="'$(LauncherGitCommitHash)' != '' and '$(_LauncherGitStatusExitCode)' == '0' and '$(_LauncherGitDirty)' != ''">
+			<LauncherGitIsDirty>true</LauncherGitIsDirty>
+		</PropertyGroup>
+		<PropertyGroup Condition="'$(LauncherGitCommitHash)' == ''">
+			<LauncherGitCommitHash>nogit</LauncherGitCommitHash>
+			<LauncherGitIsDirty>false</LauncherGitIsDirty>
+		</PropertyGroup>
+	</Target>
+
+	<!-- generate the build constants without a source-generator package -->
+	<Target Name="GenerateLauncherBuildInfo" BeforeTargets="CoreCompile">
+		<WriteLinesToFile
+			File="$(IntermediateOutputPath)LauncherBuildInfo.g.cs"
+			Lines="namespace Launcher { public static class LauncherBuildInfo { public const string CommitHash = &quot;$(LauncherGitCommitHash)&quot;%3B public const bool IsDirty = $(LauncherGitIsDirty)%3B public const long BuildTimestamp = $(ApplicationVersion)%3B } }"
+			Overwrite="true"
+			WriteOnlyWhenDifferent="true" />
+		<ItemGroup>
+			<Compile Include="$(IntermediateOutputPath)LauncherBuildInfo.g.cs" />
+		</ItemGroup>
+	</Target>
+
 	<ItemGroup>
 		<PackageReference Include="Microsoft.Extensions.Configuration.UserSecrets" Version="6.0.1" />
 		<PackageReference Include="Mono.Cecil" Version="0.11.5" />
