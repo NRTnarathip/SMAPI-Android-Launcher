@@ -158,13 +158,19 @@ public class SMAPIActivity : AndroidGameActivity
     protected override void OnPause()
     {
         Log.It("MainActivity.OnPause");
-        // base.OnPause() raises MonoGame's Paused event, which synchronously stops the game
-        // thread; run the state callback + backup after that so they don't race the update loop.
         base.OnPause();
-        if (_game1 != null)
-            _game1.OnAppPause();
 
-        Game1.emergencyBackup();
+        // Mirror OnResume: game state belongs to MonoGame's dedicated update thread. Dispatching
+        // avoids racing the game loop if base.OnPause() couldn't stop the thread synchronously.
+        var game = _game1;
+        if (game != null)
+        {
+            InvokeOnGameThread(() => game.OnAppPause());
+
+            // emergencyBackup() can run a full save; keep it off the UI thread (SMAPI disables
+            // it on Android, but the patch only applies when some mods are loaded).
+            InvokeOnGameThread(Game1.emergencyBackup);
+        }
     }
     public override void OnWindowFocusChanged(bool hasFocus)
     {
@@ -607,28 +613,48 @@ public class SMAPIActivity : AndroidGameActivity
 
     void ApplyCutoutInsets(WindowInsetsCompat insets, bool allowFallback)
     {
+        // Once the game loads options, the player's toolbar padding setting owns
+        // toolbarPaddingX/xEdge; never override it (e.g. late insets after options load).
+        if (_initialToolbarPaddingApplied || HasLoadedOptions())
+        {
+            DetachInsetsListener();
+            return;
+        }
+
         if (Build.VERSION.SdkInt >= BuildVersionCodes.P)
         {
             var cutout = insets.GetInsets(WindowInsetsCompat.Type.DisplayCutout());
             if (cutout.Left > 0 || cutout.Right > 0)
             {
-                // Startup default only: once the game loads options, its toolbar padding
-                // setting owns toolbarPaddingX/xEdge. Insets are redelivered on resume
-                // (home/recent apps), which must not override the player's setting.
-                if (_initialToolbarPaddingApplied)
-                    return;
                 _initialToolbarPaddingApplied = true;
-
                 int num = Math.Max(cutout.Left, cutout.Right);
                 Game1.xEdge = Math.Min(90, num);
                 Game1.toolbarPaddingX = num;
                 Log.It("MainActivity.SetPaddingForMenus CUT OUT toolbarPaddingX:" + Game1.toolbarPaddingX + ", xEdge:" + Game1.xEdge);
+                DetachInsetsListener();
                 return;
             }
         }
 
         if (allowFallback)
+        {
+            _initialToolbarPaddingApplied = true;
             ApplyPaddingFallback();
+        }
+
+        // The listener was only a one-shot probe for the first insets delivery.
+        DetachInsetsListener();
+    }
+
+    static bool HasLoadedOptions()
+    {
+        return Game1.game1?.instanceOptions != null;
+    }
+
+    void DetachInsetsListener()
+    {
+        if (Window?.DecorView is { } decor)
+            ViewCompat.SetOnApplyWindowInsetsListener(decor, null);
     }
 
     void ApplyPaddingFallback()
@@ -674,10 +700,29 @@ public class SMAPIActivity : AndroidGameActivity
 
     static void InvokeOnGameThread(Action callback)
     {
-        // SMAPI binds MainThreadDispatcher to MonoGame's dedicated game thread (RenderOnUIThread=false)
-        var method = FindSmapiType("StardewModdingAPI.Android.Threading.MainThreadDispatcher")
+        // Enqueue from the calling thread so callbacks preserve call order (OnPause ->
+        // OnResume) and the UI thread never blocks waiting on the paused game thread.
+        var task = new System.Threading.Tasks.Task(callback);
+        var enqueue = FindSmapiType("StardewModdingAPI.Android.Threading.AsyncTaskDispatcher")
+            ?.GetMethod("EnqueueMainThread", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static, null,
+                new[] { typeof(System.Threading.Tasks.Task), typeof(string) }, null);
+        if (enqueue is not null)
+        {
+            try
+            {
+                enqueue.Invoke(null, new object[] { task, null });
+                return;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("InvokeOnGameThread enqueue failed: " + ex);
+            }
+        }
+
+        // Fallback for older SMAPI without the queue API (fire-and-forget).
+        var runOnMainThread = FindSmapiType("StardewModdingAPI.Android.Threading.MainThreadDispatcher")
             ?.GetMethod("RunOnMainThread", BindingFlags.Public | BindingFlags.Static, null, new[] { typeof(Action), typeof(string) }, null);
-        if (method is null)
+        if (runOnMainThread is null)
         {
             Console.WriteLine("InvokeOnGameThread: MainThreadDispatcher not found; invoking inline");
             callback();
@@ -688,7 +733,7 @@ public class SMAPIActivity : AndroidGameActivity
         {
             try
             {
-                method.Invoke(null, new object[] { callback, null });
+                runOnMainThread.Invoke(null, new object[] { callback, null });
             }
             catch (Exception ex)
             {
