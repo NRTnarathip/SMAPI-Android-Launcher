@@ -38,10 +38,12 @@ public class GameInfoCard : InfoCard
 
         AddDivider();
 
-        AddRow("Launcher Version", AppInfo.VersionString);
+        //AddRow("Launcher Version", AppInfo.VersionString);
+        AddRow("Launcher Version", GetLauncherVersionLabel());
+        _latestVersion = AddRow("Launcher Latest Version");
+        AddRow("Launcher Commit", GetLauncherCommitLabel());
         AddRow("Launcher Build Code", AppInfo.BuildString);
         AddRow("Launcher Build Date", GetLauncherBuildDateText());
-        _latestVersion = AddRow("Launcher Latest Version");
         AddRow("Game Version", GameApkTool.CurrentGameVersion.ToString());
         AddRow("Minimum Requirements Version", GameApkTool.SupportMinimumGameVersion.ToString());
         AddRow("Verify", GetVerifyText(installed));
@@ -186,6 +188,21 @@ public class GameInfoCard : InfoCard
             return string.Format("Please Download Game Official From {0}", GameApkTool.GameInstalledFromStoreName);
 
         return "Please Download Game Official From Play Store Or Galaxy Store";
+    }
+    static string GetLauncherVersionLabel()
+    {
+        string version = AppInfo.VersionString;
+        if (ApkTool.IsDebugMode)
+            version += "-Debug";
+        return version;
+    }
+
+    static string GetLauncherCommitLabel()
+    {
+        string commitHash = LauncherBuildInfo.CommitHash;
+        if (string.IsNullOrEmpty(commitHash) || commitHash == "nogit")
+            return "-";
+        return LauncherBuildInfo.IsDirty ? $"{commitHash}-dirty" : commitHash;
     }
 
     static string GetLauncherBuildDateText()

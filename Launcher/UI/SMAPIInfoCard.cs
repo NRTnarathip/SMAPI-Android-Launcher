@@ -22,6 +22,7 @@ public class SMAPIInfoCard : InfoCard
     readonly TextView _gitLatestVersion;
     readonly TextView _commitLabel;
     readonly TextView _buildDate;
+    readonly TextView _buildCode;
     readonly TextView _status;
     readonly TextView _newVersionBadge;
     readonly Button _installButton;
@@ -45,7 +46,8 @@ public class SMAPIInfoCard : InfoCard
 
         _currentVersion = AddRow("Installed Version");
         _gitLatestVersion = AddRow("Download Latest Version");
-        _commitLabel = AddRow("Commit Label");
+        _commitLabel = AddRow("Commit");
+        _buildCode = AddRow("Build Code");
         _buildDate = AddRow("Build Date");
 
         // ปุ่มอาจยาวขึ้นตามภาษา (เช่น ญี่ปุ่น): ใช้ ActionFlowRow ให้ตัดบรรทัดเองแทน LinearLayout
@@ -86,6 +88,7 @@ public class SMAPIInfoCard : InfoCard
         _gitLatestVersion.Text = "-";
         _commitLabel.Text = "…";
         _buildDate.Text = "…";
+        _buildCode.Text = "…";
         SetStatus(_status, installed, "Installed", "Missing");
 
         _installButton.Text = installed ? "Reinstall" : "Install";
@@ -111,6 +114,7 @@ public class SMAPIInfoCard : InfoCard
                 _currentVersion.Text = display;
                 _commitLabel.Text = string.IsNullOrEmpty(commitLabel) ? "-" : commitLabel;
                 _buildDate.Text = FormatBuildDate(buildTimestamp);
+                _buildCode.Text = $"{buildTimestamp}";
                 SetUpdateState(UpdateState.Idle);
                 UpdateCheckVisibility();
                 if (Connectivity.NetworkAccess == NetworkAccess.Internet)
