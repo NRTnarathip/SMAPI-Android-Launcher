@@ -131,14 +131,22 @@ internal static class SmapiLogTool
     {
         await Clipboard.SetTextAsync("");
 
+        string launcherCommit = LauncherBuildInfo.CommitHash;
+        if (string.IsNullOrEmpty(launcherCommit))
+            launcherCommit = "nogit";
+        else if (LauncherBuildInfo.IsDirty)
+            launcherCommit += "-dirty";
+        string launcherVersion = AppInfo.VersionString;
+        if (ApkTool.IsDebugMode)
+            launcherVersion += "-Debug";
+        string launcherLabel = $"{launcherVersion}-{launcherCommit}-{LauncherBuildInfo.BuildTimestamp}";
+        string smapiLabel = $"{SMAPIInstaller.GetCurrentVersionDisplay()}-{SMAPIInstaller.GetCommitLabel()}-{SMAPIInstaller.GetBuildTimestamp()}";
+
         var clipboardString = new StringBuilder();
-        clipboardString.AppendLine("### SMAPI Log Latest");
-        clipboardString.AppendLine($"> ## [Click Link Log Here]({logUrl})");
-        clipboardString.AppendLine("### Current App Info");
-        clipboardString.AppendLine($"> Game {GameApkTool.CurrentGameVersion}");
-        var appBuildCode = ApkTool.LauncherBuildCode;
-        clipboardString.AppendLine($"> Launcher {ApkTool.AppVersion} - {appBuildCode}");
-        clipboardString.AppendLine($"> SMAPI {SMAPIInstaller.GetCurrentVersionDisplay()} - {SMAPIInstaller.GetCommitLabel()}");
+        clipboardString.AppendLine($"## :notepad_spiral: [SMAPI Android Log]({logUrl})");
+        clipboardString.AppendLine($":video_game: Game {GameApkTool.CurrentGameVersion}");
+        clipboardString.AppendLine($":mobile_phone: Launcher {launcherLabel}");
+        clipboardString.AppendLine($":gear: SMAPI {smapiLabel}");
 
         await Clipboard.SetTextAsync(clipboardString.ToString());
         DialogTool.Show("SMAPI Log Parser",
