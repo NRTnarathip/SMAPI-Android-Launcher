@@ -86,6 +86,8 @@ if /i "%ACTION%"=="all" set "DO_INSTALL=1"
 if /i "%ACTION%"=="install" goto :do_install
 
 :do_build
+if /i "%CONFIG%"=="Release" call :confirm_clean_tree
+if errorlevel 1 exit /b 1
 echo.
 echo [tools] build %CONFIG%
 echo [tools] SDK: %SDK%
@@ -100,6 +102,22 @@ if errorlevel 1 (
     exit /b 1
 )
 if not defined DO_INSTALL exit /b 0
+
+:confirm_clean_tree
+rem Release artifacts are named after the commit; a dirty tree marks the APK "-dirty".
+set "GIT_STATUS="
+pushd "%ROOT%" >nul 2>&1
+for /f "delims=" %%S in ('git status --porcelain -unormal 2^>nul') do set "GIT_STATUS=%%S"
+popd
+if not defined GIT_STATUS exit /b 0
+echo.
+echo [tools] WARNING: working tree is dirty ^(uncommitted or untracked changes^).
+echo [tools]          The Release APK will be named with a "-dirty" suffix.
+set "GIT_REPLY="
+set /p "GIT_REPLY=[tools] Continue build? [y/N]: "
+if /i "%GIT_REPLY%"=="y" exit /b 0
+echo [tools] build cancelled
+exit /b 1
 
 :do_install
 set "APK=%ROOT%Launcher\bin\%CONFIG%\net9.0-android\abc.smapi.gameloader-Signed.apk"

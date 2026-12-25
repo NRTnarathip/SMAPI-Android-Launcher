@@ -204,11 +204,17 @@ Launcher/bin/Release/net9.0-android/abc.smapi.gameloader-Signed.apk
 `build-dev.cmd` and `build-release.cmd` also copy the APK to a versioned file for distribution:
 
 ```
-Artifacts/<Config>/SMAPI-Launcher-<version>-<buildCode>-<Debug|Release>.apk
+Artifacts/Release/SMAPI-Launcher-<version>-<commit>[-dirty].apk
+Artifacts/Dev/SMAPI-Launcher-<version>-<buildCode>-Debug.apk
 ```
 
-`<version>` is `ApplicationDisplayVersion`, `<buildCode>` is the APK `versionCode` (a build
-timestamp), and the copy is done by `publish-artifact.cmd`. `Artifacts/` is gitignored.
+`<version>` is `ApplicationDisplayVersion`, `<commit>` is the short 7-char git commit hash,
+`-dirty` is appended to Release names when the working tree has uncommitted/untracked changes,
+and `<buildCode>` is the APK `versionCode` (a build timestamp). The copy is done by
+`publish-artifact.cmd`. `Artifacts/` is gitignored.
+
+Building Release from a dirty working tree prints a warning and asks `Continue build? [y/N]`
+in `tools.cmd`; anything other than `y` (including Enter) cancels the build before compiling.
 
 ## 6. Install on Device
 

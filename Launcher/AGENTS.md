@@ -22,8 +22,13 @@
 - Package name จริงของแอป: **`abc.smapi.gameloader`**
   (มาจาก `Launcher/AndroidManifest.xml` — ไม่ใช่ `ApplicationId` ใน csproj)
 - APK ที่ build เสร็จ (ใช้ติดตั้ง): `Launcher/bin/<Config>/net9.0-android/abc.smapi.gameloader-Signed.apk`
-- สำเนาที่ตั้งชื่อตามเวอร์ชัน (ใช้แจกจ่าย): `Artifacts/<Config>/SMAPI-Launcher-<version>-<buildCode>-<Debug|Release>.apk`
+- สำเนาที่ตั้งชื่อตามเวอร์ชัน (ใช้แจกจ่าย):
+  Release → `Artifacts/Release/SMAPI-Launcher-<version>-<commit>[-dirty].apk`
+  (commit = git short hash 7 ตัว, ต่อ `-dirty` เมื่อ working tree dirty)
+  Dev → `Artifacts/Dev/SMAPI-Launcher-<version>-<buildCode>-Debug.apk`
   ผลิตโดย `build-dev.cmd` / `build-release.cmd` ผ่าน `publish-artifact.cmd` (gitignore ไว้)
+  build Release ตอน tree dirty จะขึ้น warning + ถาม `Continue build? [y/N]` ใน `tools.cmd`
+  (กด y อย่างเดียวถึง build ต่อ; N/Enter = ยกเลิก)
 - `mobile-mcp` ตั้งค่าไว้ที่ระดับ user (ไม่ต้องตั้งใน `.zcode/config.json` ของ repo)
   ไม่มี `start_session` แล้ว — tool เรียก ADB ให้เองทุกครั้ง
 - คำสั่งที่ mobile-mcp ไม่มีให้ (เช่น `ui_dump` แบบดิบ, `adb pull`, `logcat` ที่ต้องการ format เฉพาะ)

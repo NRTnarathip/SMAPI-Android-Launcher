@@ -3,15 +3,17 @@ setlocal EnableExtensions
 
 rem ============================================================
 rem  Copy the built APK to
-rem    Artifacts\<Config>\SMAPI-Launcher-<version>-<buildCode>.apk
-rem  Dev builds get a "-Debug" suffix, Release builds a "-Release" suffix,
-rem  so the variant is visible from the file name alone.
+rem    Release: Artifacts\Release\SMAPI-Launcher-<version>-<commit>[-dirty].apk
+rem    Dev:     Artifacts\Dev\SMAPI-Launcher-<version>-<buildCode>-Debug.apk
+rem  Release names carry the short commit hash (and "-dirty" when the working
+rem  tree had uncommitted changes at publish time); Dev keeps the versionCode
+rem  suffix plus "-Debug" so the variant is visible from the file name alone.
 rem
 rem  Usage: publish-artifact.cmd <dev|release>
 rem  Run after the matching "tools.cmd build". <buildCode> is the APK
 rem  versionCode (Unix build timestamp for the launcher APK, not the
 rem  SMAPI zip's git commit label), read back from the built APK with aapt.
-rem  Every build gets a new build code, so the output folder keeps one file
+rem  Every build gets a new build code, so the Dev output folder keeps one file
 rem  per build; nothing is deleted.
 rem ============================================================
 
@@ -65,7 +67,17 @@ if not defined BUILD_CODE (
 )
 
 set "OUT_DIR=%ROOT%Artifacts\%CONFIG%"
+set "COMMIT="
+set "DIRTY_SUFFIX="
+if /i not "%CONFIG%"=="Release" goto :name_dev
+call :resolve_git
+set "ARTIFACT=%OUT_DIR%\SMAPI-Launcher-%APP_VERSION%-%COMMIT%%DIRTY_SUFFIX%.apk"
+goto :publish
+
+:name_dev
 set "ARTIFACT=%OUT_DIR%\SMAPI-Launcher-%APP_VERSION%-%BUILD_CODE%%LABEL%.apk"
+
+:publish
 if not exist "%OUT_DIR%" mkdir "%OUT_DIR%"
 copy /y "%APK%" "%ARTIFACT%" >nul
 if errorlevel 1 (
@@ -73,4 +85,16 @@ if errorlevel 1 (
     exit /b 1
 )
 echo [artifact] artifact: "%ARTIFACT%"
+exit /b 0
+
+:resolve_git
+set "COMMIT="
+set "DIRTY_SUFFIX="
+set "GIT_SHA="
+pushd "%ROOT%" >nul 2>&1
+for /f "delims=" %%C in ('git rev-parse HEAD 2^>nul') do set "GIT_SHA=%%C"
+for /f "delims=" %%S in ('git status --porcelain -unormal 2^>nul') do set "DIRTY_SUFFIX=-dirty"
+popd
+if defined GIT_SHA set "COMMIT=%GIT_SHA:~0,7%"
+if not defined COMMIT set "COMMIT=nogit"
 exit /b 0
